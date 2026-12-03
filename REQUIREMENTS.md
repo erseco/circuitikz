@@ -99,9 +99,9 @@ hand-written and scans each character a bounded number of times. No regular expr
 unbounded input. *Proved by the fuzz contract (R-8.3) and the pathological inputs in R-8.3.4.*
 
 **R-2.5.3** Every resource has a ceiling with a diagnostic (`limit`), checked before the work it
-bounds: source length, statements, path elements per statement, components, junctions, and brace
-nesting depth. The defaults are constants in one module, each with a test at the ceiling and one past
-it.
+bounds: source length, statements, path elements per statement, components, junctions, distinct
+segment directions, and brace nesting depth. The defaults are constants in one module, each with a
+test at the ceiling and one past it.
 
 ---
 
@@ -330,11 +330,13 @@ router draws its bends.
 edge declared last on each cycle is dropped. Connectivity is unchanged, so this gives no diagnostic,
 and a test pins it.
 
-**R-5.1.6** A wire that touches no component terminal and no junction is an `unsupported` error
-("a wire connected to nothing"). So is a wire chain that ends at a vertex with a single edge end, a
-stub hanging off a terminal, because a schemd connection runs from terminal to terminal and the stub
-would vanish. Dead ends are found on the graph before R-5.1.5 drops any cycle edge, so a dropped
-edge never creates one (#2 §6).
+**R-5.1.6** A net of wires that reaches no component terminal is an `unsupported` error ("a wire
+connected to nothing"), reported once, at the first wire drawn in it. A junction does not anchor
+such a net: wires and junctions alone have no terminal for the oracle to compare (R-6.2), and schemd
+would draw only their dots. A circuit with no component at all is `unsupported` too. So is a wire
+chain that ends at a vertex with a single edge end, a stub hanging off a terminal, because a schemd
+connection runs from terminal to terminal and the stub would vanish. Dead ends are found on the
+graph before R-5.1.5 drops any cycle edge, so a dropped edge never creates one (#2 §6).
 
 **R-5.1.7** Two segments that overlap along their length, rather than meeting at a vertex, are a
 `geometry` error. CircuiTikZ draws them on top of each other, and the intended connectivity is
