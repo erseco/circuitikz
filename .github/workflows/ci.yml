@@ -37,6 +37,12 @@ jobs:
       - run: bun run build
       - name: Check the installed tarball in Node, Bun, and TypeScript
         run: node scripts/check-package.mjs
+      # The smoke test compares file paths, which Windows spells with backslashes, so it and the
+      # broken builds that must fail it run on every operating system, not only in Verify.
+      - name: Smoke-test the built package
+        run: node scripts/smoke.mjs
+      - name: Fail the smoke test for each broken build
+        run: bun run test -- smoke-infrastructure
 
   verify:
     needs: consumer
@@ -101,9 +107,10 @@ jobs:
         run: npm pack --dry-run
 
       # Tests import from src; this is the only step that proves the built
-      # files load under Node.js the way a host will load them (R-8.6.2).
-      - name: Import the built package
-        run: node --input-type=module -e "const m = await import('./dist/index.js'); if (typeof m.connectivityOf !== 'function') throw new Error('dist/index.js is missing connectivityOf');"
+      # files load under Node.js, and bundle for a browser or worker, the way
+      # a host will load them (R-8.6.2, R-2.2.2).
+      - name: Smoke-test the built package
+        run: bun run test:smoke
 
       - name: Verify release commit belongs to main
         if: startsWith(github.ref, 'refs/tags/v')
