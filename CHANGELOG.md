@@ -88,9 +88,12 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
   directions with and without `invert` and `fixbatteries`; against half-unit midpoints worked out by
   hand in both axes; against the labels core reads back; against the TeX text each source-map entry
   points at; and against core's verdict on every one of 3,000 seeded random circuits that the graph
-  accepts (no diagnostic, each part where the TeX puts it with its terminals the right way round, and
-  the nets the graph expects). The only circuits core refuses there have two parts drawn across each
-  other, which nothing stops until the oracle is wired in.
+  accepts, labelled by turns with nothing, text, math and long text (no diagnostic, each part where
+  the TeX puts it with its label and its terminals the right way round, and the nets the graph
+  expects). The only circuits core refuses there have two parts drawn across each other or a label
+  wider than the margin beside its part, and the test tells each apart by core's own measure of the
+  declarations. Five such shapes that the graph accepts and core refuses are pinned with a roomier
+  twin that core draws; nothing stops them until the oracle is wired in.
 - A smoke test of the built package (`bun run test:smoke`, which builds first; run in CI and by
   `release:check`, R-8.6.2). It runs under Node.js 24+ only, not Bun. Every `src` module, nested ones
   included, must have non-empty built code and declarations, and every built module must load. The

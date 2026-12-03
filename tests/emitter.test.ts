@@ -1,4 +1,4 @@
-import { buildNetlist, compileSchematic, componentObstacleRectangle, diagnoseSchematic, parseSchematic, resolvePortPoint } from '@schemd/core';
+import { buildNetlist, compileSchematic, componentObstacleRectangle, componentRectangle, diagnoseSchematic, parseSchematic, resolvePortPoint } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
 
 import { canonical, connectivityOf } from '../src/index.js';
@@ -131,7 +131,9 @@ describe('declarations (R-4.4.1, R-4.5.4, R-5.3.3, R-5.3.5)', () => {
 describe('labels as core reads them back (R-4.5)', () => {
 	it.each([
 		['100', '100'], ['4.7k', '4.7k'], ['a b', 'a b'], ["Bob's 100.5 / (2): +", "Bob's 100.5 / (2): +"], ['α', 'α'], ['Ω1', 'Ω1'], ['日本', '日本'],
-		['$R_1$', 'R_1'], ['{$R_1$}', 'R_1'], ['$R_{1}^{2}$', 'R_{1}^{2}'], ['$10\\mu F$', '10\\mu{}F'], ['$R_{1}\\,\\Omega$', 'R_{1} \\Omega'], ['$2\\pi$', '2\\pi']
+		['$R_1$', 'R_1'], ['{$R_1$}', 'R_1'], ['$R_{1}^{2}$', 'R_{1}^{2}'], ['$10\\mu F$', '10\\mu{}F'], ['$R_{1}\\,\\Omega$', 'R_{1} \\Omega'], ['$2\\pi$', '2\\pi'],
+		// A comma can only be written inside the braces that keep it out of the option list.
+		['{$a,b$}', 'a,b'], ['{$V_{1},V_{2}$}', 'V_{1},V_{2}']
 	])('declares %s as "%s", and core reads that label back', (text, label) => {
 		const body = `\\draw (0,0) to[R=${text}] (2,0);`;
 		expect(lines(body)[0]).toBe(`resistor:R1 "${label}" at (180, 80) #amber`);
@@ -307,40 +309,62 @@ describe('the source map (R-3.5)', () => {
 
 describe('what core makes of every random circuit the graph accepts (R-3.3, ahead of the oracle)', () => {
 	const KINDS: Record<string, [string, string, string, string]> = { R: ['resistor', 'R', 'in', 'out'], C: ['capacitor', 'C', 'in', 'out'], L: ['inductor', 'L', 'in', 'out'], battery1: ['source', 'B', 'positive', 'negative'] };
+	// What each part is labelled with, by turns: nothing, short text, math, and letters enough to overflow a margin.
+	const LABELS: [string, string][] = [['', ''], ['', ''], ['100', '100'], ['$R_1$', 'R_1'], ['a b', 'a b'], ['a'.repeat(12), 'a'.repeat(12)], ['a'.repeat(24), 'a'.repeat(24)], ['a'.repeat(48), 'a'.repeat(48)]];
+	const AWAY = 2000;
+
+	/** Core's own measure of one declaration, taken alone and far from any edge: its body, and its extent with its texts. */
+	function measure(line: string, title: string) {
+		const moved = line.replace(/ at \((\d+), (\d+)\)/, (_, x: string, y: string) => ` at (${Number(x) + AWAY}, ${Number(y) + AWAY})`);
+		const [component] = parseSchematic(`${moved}\n`, { bounds: { width: 10 * AWAY, height: 10 * AWAY }, title }).components;
+		const back = (r: { minX: number; minY: number; maxX: number; maxY: number }) => ({ minX: r.minX - AWAY, minY: r.minY - AWAY, maxX: r.maxX - AWAY, maxY: r.maxY - AWAY });
+		return { body: back(componentObstacleRectangle(component!, 0)), extent: back(componentRectangle(component!)) };
+	}
 
 	it('finds no diagnostic, the parts where the TeX puts them, their terminals the right way round, and the nets the graph expects', () => {
-		let clean = 0, crowded = 0;
+		let clean = 0, crossed = 0, overflowing = 0;
 		for (let seed = 1; seed <= 3000; seed += 1) {
-			const { body, steps } = randomCircuit(seed);
+			const { body: bare, steps } = randomCircuit(seed);
+			let turn = seed;
+			const labels: string[] = [];
+			const body = bare.replace(/to\[(?:R|C|L|battery1)/g, (operation) => {
+				const [written, read] = LABELS[turn++ % LABELS.length]!;
+				labels.push(read);
+				return written === '' ? operation : `${operation}=${written}`;
+			});
 			const label = `seed ${seed}:\n${body}`;
 			const { circuit, diagnostics } = graphOf(wrap(body));
 			if (circuit === undefined || diagnostics.length > 0) continue;
 			const output = emit(circuit, TITLE);
-			// The one thing core refuses on this roomy grid: two parts drawn across each other. CircuiTikZ draws them
-			// on top of each other too. Each body is measured by core from its own declaration, alone in the fence.
-			const bodies = output.source.split('\n').filter((line) => DECLARATION.test(line))
-				.map((line) => componentObstacleRectangle(parseSchematic(`${line}\n`, output.fence).components[0]!, 0));
-			if (bodies.some((a, i) => bodies.some((b, j) => i < j && a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY))) {
-				crowded += 1;
-				expect(diagnoseSchematic(output.source, output.fence).map((d) => [d.code, / overlaps /.test(d.message)]), label).toEqual([['geometry', true]]);
+			const found = diagnoseSchematic(output.source, output.fence);
+			// Two things core refuses on this roomy grid, each told apart here by core's own measure of every declaration:
+			// two parts drawn across each other, which CircuiTikZ draws on top of each other too, and a label too wide
+			// for the 80 units between its part and the edge of the fence. Nothing stops either until the oracle is wired in.
+			const measures = output.source.split('\n').filter((line) => DECLARATION.test(line)).map((line) => measure(line, TITLE));
+			const overlap = measures.some(({ body: a }, i) => measures.some(({ body: b }, j) => i < j && a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY));
+			const outside = measures.some(({ extent }) => extent.minX < 0 || extent.minY < 0 || extent.maxX > output.fence.bounds.width || extent.maxY > output.fence.bounds.height);
+			if (overlap || outside) {
+				if (overlap) crossed += 1; else overflowing += 1;
+				expect(found.map((d) => d.code), label).toEqual(['geometry']);
+				expect(found[0]!.message, label).toMatch(overlap ? / overlaps / : / exceeds the declared /);
 				continue;
 			}
 			clean += 1;
-			expect(diagnoseSchematic(output.source, output.fence), label).toEqual([]);
+			expect(found, label).toEqual([]);
 			const document = compileSchematic(output.source, output.fence).document;
 			// What the TeX says, worked out from the steps alone: a zero-length wire is no point of the drawing.
 			const drawn = steps.filter((s) => !((s.kind === '--' || s.kind === 'short') && s.from[0] === s.to[0] && s.from[1] === s.to[1]));
 			const { at, bounds } = scale(drawn.flatMap((s) => [s.from, s.to]));
 			expect(output.fence.bounds, label).toEqual(bounds);
 			const counts = new Map<string, number>();
-			const parts = drawn.filter((s) => s.kind !== '--' && s.kind !== 'short').map((s) => {
+			const parts = drawn.filter((s) => s.kind !== '--' && s.kind !== 'short').map((s, index) => {
 				const [kind, prefix, first, last] = KINDS[s.kind.replace('!', '')]!;
 				const count = (counts.get(prefix) ?? 0) + 1; counts.set(prefix, count);
 				const A = at(s.from), B = at(s.to), inverted = s.kind.endsWith('!');
-				return { id: `${prefix}${count}`, kind, x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, A, B, start: inverted ? last : first, end: inverted ? first : last };
+				return { id: `${prefix}${count}`, kind, label: labels[index]!, x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, A, B, start: inverted ? last : first, end: inverted ? first : last };
 			});
-			expect(document.components.filter((c) => c.kind !== 'junction').map(({ id, kind, x, y }) => ({ id, kind, x, y })), label)
-				.toEqual(parts.map(({ id, kind, x, y }) => ({ id, kind, x, y })));
+			expect(document.components.filter((c) => c.kind !== 'junction').map(({ id, kind, label: text, x, y }) => ({ id, kind, label: text, x, y })), label)
+				.toEqual(parts.map(({ id, kind, label: text, x, y }) => ({ id, kind, label: text, x, y })));
 			for (const part of parts) {
 				const component = document.components.find((c) => c.id === part.id)!;
 				const a = resolvePortPoint(component, part.start), b = resolvePortPoint(component, part.end);
@@ -352,8 +376,26 @@ describe('what core makes of every random circuit the graph accepts (R-3.3, ahea
 			for (const part of parts) for (const port of [part.start, part.end]) if (!reached.has(`${part.id}.${port}`)) nets.push([`${part.id}.${port}`]);
 			expect(canonical(nets), label).toEqual(circuit.expected);
 		}
-		expect(clean).toBeGreaterThan(300);
-		// Until the oracle is wired in, nothing stops a circuit core cannot draw; the next step turns these into a diagnostic.
-		expect(crowded).toBeGreaterThan(0);
+		expect(clean).toBeGreaterThan(250);
+		expect(crossed).toBeGreaterThan(0);
+		expect(overflowing).toBeGreaterThan(0);
+	});
+});
+
+describe('what the graph accepts and core refuses, until the oracle is wired in (R-6.3)', () => {
+	const verdict = (body: string) => { const output = emitted(body); return diagnoseSchematic(output.source, output.fence).map((d) => d.code); };
+	const tap = (n: number) => `\\draw (0,0) to[battery1] (0,${2 * n}) -- (2,${2 * n}) to[R] (2,${n}) to[R] (2,0) -- (0,0);\\draw (2,${n}) -- (3,${n}) to[C] (3,0) -- (2,0);`;
+
+	// Each is valid by R-4.4.4 and R-4.5, and too tight for schemd at 100 units to the TikZ unit. The oracle will turn
+	// each into a diagnostic; today the emitter writes a document core will not draw. The roomier twin is drawn.
+	it.each([
+		['two parts drawn across each other', '\\draw (0,0) to[R] (2,0);\\draw (1,-1) to[C] (1,1);', 'geometry', '\\draw (0,0) to[R] (2,0);\\draw (1,-3) to[C] (1,-1);'],
+		['two 1-unit parts meeting at a corner', '\\draw (0,0) to[R] (1,0) to[C] (1,1);', 'geometry', '\\draw (0,0) to[R] (2,0) to[C] (2,2);'],
+		['a 1-unit part ending on a junction', tap(1), 'routing', tap(2)],
+		['two parts of the shortest length end to end', '\\draw (0,0) to[R] (0.84,0) to[C] (1.68,0);', 'routing', '\\draw (0,0) to[R] (1,0) to[C] (2,0);'],
+		['a label wider than the margin beside its part', `\\draw (0,0) to[R=${'a'.repeat(40)}] (0,2);`, 'geometry', `\\draw (0,0) to[R=${'a'.repeat(10)}] (0,2);`]
+	])('%s', (_, body, code, roomier) => {
+		expect(verdict(body)).toEqual([code]);
+		expect(verdict(roomier)).toEqual([]);
 	});
 });
