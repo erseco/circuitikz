@@ -300,7 +300,7 @@ character, `{`/`}` grouping included, is an `unsupported` error naming the chara
 **R-4.5.4** A part with no label is emitted with no label, so only its designator is drawn (#2 §2).
 `@schemd/core` has accepted such a declaration since 1.2.0
 ([schemd/core#9](https://github.com/schemd/core/pull/9)), and the peer range is `^1.3.1`. A junction
-is emitted with no label either.
+is also emitted without a label.
 
 ---
 

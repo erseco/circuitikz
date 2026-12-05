@@ -4,8 +4,13 @@ import type { Circuit, Part } from './circuit.js';
 import { MARGIN } from './limits.js';
 import type { CircuitikzMapping } from './types.js';
 
-/** What the emitter writes: the document, its fence, and one mapping for each non-blank line (R-3.5). */
-export interface Emission { readonly source: string; readonly fence: SchematicFence; readonly sourceMap: readonly CircuitikzMapping[] }
+/** What the emitter writes: the document, its fence, and one mapping for each non-blank line (R-3.5).
+ * The bounds are always two numbers. Core's own fence type stops promising that in 1.4.0, where they may be `'auto'` or absent. */
+export interface Emission {
+	readonly source: string;
+	readonly fence: SchematicFence & { readonly bounds: { readonly width: number; readonly height: number } };
+	readonly sourceMap: readonly CircuitikzMapping[];
+}
 
 /** Where a part sits and which way it points (R-5.3.2). Its midpoint is floored after the y flip (R-5.3.4).
  * Core draws a part from its canonical port to its other one, so a part that starts at the other is turned round. */
@@ -18,6 +23,7 @@ function placement(circuit: Circuit, part: Part): { x: number; y: number; orient
 		x: Math.floor((a.x - minX + b.x - minX) / 2) + MARGIN,
 		y: Math.floor((maxY - a.y + maxY - b.y) / 2) + MARGIN,
 		// TikZ's y grows upward and schemd's downward: a part drawn toward smaller y points down the page.
+		// A part has a length along one axis only (R-4.4.4), so the last branch is one drawn toward larger y.
 		orientation: dx > 0 ? 'right' : dx < 0 ? 'left' : dy < 0 ? 'down' : 'up'
 	};
 }

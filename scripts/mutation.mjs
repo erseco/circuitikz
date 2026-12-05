@@ -1057,6 +1057,13 @@ const mutants = [
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
+		name: `a part is 80 units below the top of the canvas`,
+		file: 'src/emitter.ts',
+		from: `y: Math.floor((maxY - a.y + maxY - b.y) / 2) + MARGIN`,
+		to: `y: Math.floor((maxY - a.y + maxY - b.y) / 2)`,
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
 		name: `a part that starts at its other port is turned round`,
 		file: 'src/emitter.ts',
 		from: `const turn = part.first === part.spec.canonical ? 1 : -1;`,
@@ -1134,6 +1141,20 @@ const mutants = [
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
+		name: `a junction is 80 units from the left edge of the canvas`,
+		file: 'src/emitter.ts',
+		from: `vertex.x - circuit.bounds.minX + MARGIN`,
+		to: `vertex.x - circuit.bounds.minX`,
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: `a junction is 80 units below the top of the canvas`,
+		file: 'src/emitter.ts',
+		from: `circuit.bounds.maxY - vertex.y + MARGIN`,
+		to: `circuit.bounds.maxY - vertex.y`,
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
 		name: `a junction is slate`,
 		file: 'src/emitter.ts',
 		from: `#slate\`, junction.span`,
@@ -1180,6 +1201,41 @@ const mutants = [
 		file: 'src/emitter.ts',
 		from: `schemdLine: lines.length,`,
 		to: `schemdLine: sourceMap.length + 1,`,
+		tests: ['tests/emitter.test.ts']
+	},
+	{
+		name: `a mapping gives the line of its TeX`,
+		file: 'src/emitter.ts',
+		from: `line: span.line,`,
+		to: `line: 1,`,
+		tests: ['tests/emitter.test.ts']
+	},
+	{
+		name: `a mapping starts at the column where its TeX starts`,
+		file: 'src/emitter.ts',
+		from: `column: span.column,`,
+		to: `column: span.endColumn,`,
+		tests: ['tests/emitter.test.ts']
+	},
+	{
+		name: `a mapping starts at a column of its line, not at an offset in the document`,
+		file: 'src/emitter.ts',
+		from: `column: span.column,`,
+		to: `column: span.start + 1,`,
+		tests: ['tests/emitter.test.ts']
+	},
+	{
+		name: `a mapping ends at the column where its TeX ends`,
+		file: 'src/emitter.ts',
+		from: `endColumn: span.endColumn`,
+		to: `endColumn: span.column`,
+		tests: ['tests/emitter.test.ts']
+	},
+	{
+		name: `a mapping ends at a column of its line, not at an offset in the document`,
+		file: 'src/emitter.ts',
+		from: `endColumn: span.endColumn`,
+		to: `endColumn: span.end + 1`,
 		tests: ['tests/emitter.test.ts']
 	},
 	{

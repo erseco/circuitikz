@@ -1,7 +1,7 @@
 import { buildNetlist, compileSchematic, componentObstacleRectangle, componentRectangle, diagnoseSchematic, parseSchematic, resolvePortPoint } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
 
-import { canonical, connectivityOf } from '../src/index.js';
+import { canonical, connectivityOf, convertCircuitikz } from '../src/index.js';
 import { emit } from '../src/emitter.js';
 import { accepted, graphOf, randomCircuit, wrap } from './support.js';
 
@@ -76,6 +76,55 @@ describe('the layout of the document (R-5.3.6)', () => {
 		for (const line of connections) expect(line).toMatch(/^[A-Z]\d+\.(in|out|positive|negative|node) -> [A-Z]\d+\.(in|out|positive|negative|node) #(amber|cyan|purple|blue|slate) \[ortho\]$/);
 	});
 
+	// R-5.2.2, worked out by hand: a connection runs the way the pen first travelled, and leaves a part by the terminal
+	// the pen left it by. It has the colour of what it leaves.
+	it.each([
+		['two parts that touch', '\\draw (0,0) to[R] (2,0) to[C] (4,0);', '', ['R1.out -> C1.in #amber [ortho]']],
+		['a wire between two parts', '\\draw (0,0) to[R] (2,0) -- (4,0) to[C] (6,0);', '', ['R1.out -> C1.in #amber [ortho]']],
+		['a path drawn from right to left', '\\draw (4,0) to[C] (2,0) to[R] (0,0);', '', ['C1.out -> R1.in #cyan [ortho]']],
+		['an inverted first part', '\\draw (0,0) to[R,invert] (2,0) to[C] (4,0);', '', ['R1.in -> C1.in #amber [ortho]']],
+		['an inverted second part', '\\draw (0,0) to[R] (2,0) to[C,invert] (4,0);', '', ['R1.out -> C1.out #amber [ortho]']],
+		['a battery', '\\draw (0,0) to[battery1] (2,0) to[R] (4,0);', '', ['B1.negative -> R1.in #blue [ortho]']],
+		['a battery under fixbatteries', '\\draw (0,0) to[battery1] (2,0) to[R] (4,0);', '[fixbatteries]', ['B1.positive -> R1.in #blue [ortho]']],
+		['an inverted battery', '\\draw (0,0) to[battery1,invert] (2,0) to[R] (4,0);', '', ['B1.positive -> R1.in #blue [ortho]']],
+		['a wire drawn later, from the second part back to the first', '\\draw (0,0) to[R] (2,0);\\draw (6,0) to[C] (4,0);\\draw (4,0) -- (2,0);', '', ['C1.out -> R1.out #cyan [ortho]']],
+		['a wire between two junctions', '\\draw (0,0) to[R] (2,0) -- (4,0) to[C] (6,0);\\draw (2,0) to[L] (2,2);\\draw (4,0) to[L] (4,2);', '',
+			['R1.out -> J1.node #amber [ortho]', 'J1.node -> J2.node #slate [ortho]', 'J2.node -> C1.in #slate [ortho]', 'J1.node -> L1.in #slate [ortho]', 'J2.node -> L2.in #slate [ortho]']],
+		['three wires that meet where no part ends', '\\draw (0,0) to[R] (2,0) -- (3,0);\\draw (3,0) -- (3,2) to[C] (3,4);\\draw (3,0) -- (5,0) to[L] (7,0);', '',
+			['R1.out -> J1.node #amber [ortho]', 'J1.node -> C1.in #slate [ortho]', 'J1.node -> L1.in #slate [ortho]']]
+	])('writes the connections of %s', (_, body, env, connections) => {
+		expect(lines(body, env).filter((line) => line.includes(' -> '))).toEqual(connections);
+	});
+
+	// Twelve resistors along a rail, and a capacitor down from each of the eleven points between them. Sorting IDs as
+	// text would put J10 and J11 before J2. A junction is numbered when the TeX first reaches its point, here along
+	// the rail, whichever drop is drawn first; a capacitor is numbered when it is drawn.
+	it.each([['from left to right', false], ['from right to left', true]])('keeps IDs past 9 in numeric order, with the drops drawn %s', (_, backwards) => {
+		const rail = `\\draw (0,0)${Array.from({ length: 12 }, (_, i) => ` to[R] (${2 * i + 2},0)`).join('')};`;
+		const drops = Array.from({ length: 11 }, (_, i) => `\\draw (${2 * i + 2},0) to[C] (${2 * i + 2},-2);`);
+		const found = declarations(emitted(rail + (backwards ? [...drops].reverse() : drops).join('')).source);
+		const numbered = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+		expect(found.map((d) => d.id)).toEqual([...numbered('R', 12), ...numbered('C', 11), ...numbered('J', 11)]);
+		const across = Array.from({ length: 11 }, (_, i) => 200 * i + 280);
+		expect(found.filter((d) => d.kind === 'junction').map((d) => d.x)).toEqual(across);
+		expect(found.filter((d) => d.kind === 'capacitor').map((d) => d.x)).toEqual(backwards ? [...across].reverse() : across);
+	});
+
+	it('writes a circuit at the component ceiling and the junction ceiling at once, and core finds no fault in it (R-2.5.3)', () => {
+		// 512 capacitors hang from a rail of wires closed into a ring, so each of the 512 points of the rail is a junction.
+		const rail = `\\draw (1,0)${Array.from({ length: 511 }, (_, i) => ` -- (${i + 2},0)`).join('')} -- (512,1) -- (1,1) -- (1,0);`;
+		const { source, fence, sourceMap } = emitted(rail + Array.from({ length: 512 }, (_, i) => `\\draw (${i + 1},0) to[C] (${i + 1},-2);`).join(''));
+		expect(declarations(source).map((d) => [d.id, d.x, d.y])).toEqual([
+			...Array.from({ length: 512 }, (_, i) => [`C${i + 1}`, 100 * i + 80, 280]),
+			...Array.from({ length: 512 }, (_, i) => [`J${i + 1}`, 100 * i + 80, 180])
+		]);
+		// 511 wires along the rail and 512 drops. The way back closes a ring, which adds no connection (R-5.1.5).
+		expect(source.split('\n').filter((line) => line.includes(' -> '))).toHaveLength(1023);
+		expect(sourceMap).toHaveLength(1024 + 1023);
+		expect(fence.bounds).toEqual({ width: 51_260, height: 460 });
+		expect(diagnoseSchematic(source, fence)).toEqual([]);
+	});
+
 	it('emits the same document twice, and a new one each time', () => {
 		const circuit = accepted('\\draw (0,0) to[R] (2,0) -- (2,2) to[C] (0,2) -- (0,0);');
 		const first = emit(circuit, TITLE), second = emit(circuit, TITLE);
@@ -104,7 +153,7 @@ describe('declarations (R-4.4.1, R-4.5.4, R-5.3.3, R-5.3.5)', () => {
 		expect(compiled('\\draw (0,0) to[R] (2,0);').components[0]).toMatchObject({ id: 'R1', label: '' });
 	});
 
-	it('declares a junction with no label either', () => {
+	it('also declares a junction without a label', () => {
 		const document = compiled('\\draw (0,0) to[R] (2,0);\\draw (2,0) to[C] (4,0);\\draw (2,0) to[L] (2,2);');
 		expect(document.components.find((c) => c.kind === 'junction')).toMatchObject({ id: 'J1', label: '' });
 	});
@@ -170,6 +219,19 @@ describe('orientation, from the ports core gives the emitted part (R-5.3.2, R-4.
 		expect([(a.x + b.x) / 2, (a.y + b.y) / 2]).toEqual([component!.x, component!.y]);
 	});
 
+	// placement() ends in 'up' for whatever is not drawn rightward, leftward or toward smaller y. Only a part drawn
+	// toward larger y gets there: one with no length, or along no axis, is refused before any circuit exists (R-4.4.4).
+	it.each([
+		['with no length', '\\draw (0,0) to[R] (0,0);'],
+		['with no length after a relative step', '\\draw (1,1) to[C] ++(0,0);'],
+		['with no length between two names', '\\coordinate (A) at (2,2);\\coordinate (B) at (2.00,2);\\draw (A) to[L] (B);'],
+		['along a diagonal', '\\draw (0,0) to[R] (2,2);'],
+		['a hundredth of a unit off its axis', '\\draw (0,0) to[battery1] (2,0.01);']
+	])('is never asked which way a part %s points', (_, body) => {
+		const { ok, source, diagnostics } = convertCircuitikz(wrap(body));
+		expect([ok, source, diagnostics.map((d) => `${d.severity} ${d.code}`)]).toEqual([false, undefined, ['error geometry']]);
+	});
+
 	it('never writes the default orientation', () => {
 		for (const { kind, dx, dy, invert, fix } of cases) {
 			const { source } = emitted(`\\draw (1,1) to[${kind}${invert ? ',invert' : ''}] (${1 + 2 * dx},${1 + 2 * dy});`, fix ? '[fixbatteries]' : '');
@@ -203,6 +265,22 @@ describe('scale, translation and the fence (R-5.3.1)', () => {
 		// The junction is the leftmost point and the topmost one: it lands on (80, 80).
 		const body = '\\draw (5,7) to[R] (7,7);\\draw (5,7) to[C] (5,5);\\draw (5,7) -- (6,6) to[L] (8,6);';
 		expect(declarations(emitted(body).source).find((d) => d.kind === 'junction')).toMatchObject({ x: 80, y: 80 });
+	});
+
+	// What sits on each edge of the drawing, and where the margin puts everything the document declares. Worked out by hand.
+	it.each([
+		['a junction on the left edge', '\\draw (0,2) to[R] (0,4);\\draw (0,2) to[C] (0,0);\\draw (0,2) to[L] (2,2);', [360, 560], { R1: [80, 180], C1: [80, 380], L1: [180, 280], J1: [80, 280] }],
+		['a junction on the top edge', '\\draw (0,0) to[R] (2,0);\\draw (2,0) to[C] (4,0);\\draw (2,0) to[L] (2,-2);', [560, 360], { R1: [180, 80], C1: [380, 80], L1: [280, 180], J1: [280, 80] }],
+		['a junction on the right edge', '\\draw (2,2) to[R] (2,4);\\draw (2,2) to[C] (2,0);\\draw (0,2) to[L] (2,2);', [360, 560], { R1: [280, 180], C1: [280, 380], L1: [180, 280], J1: [280, 280] }],
+		['a junction on the bottom edge', '\\draw (0,0) to[R] (2,0);\\draw (2,0) to[C] (4,0);\\draw (2,0) to[L] (2,2);', [560, 360], { R1: [180, 280], C1: [380, 280], L1: [280, 180], J1: [280, 280] }],
+		// A slanted wire lets a junction sit in a corner: three ends meet at (4,0), the rightmost and lowest point.
+		['a junction in the bottom right corner', '\\draw (2,0) to[R] (4,0);\\draw (4,0) to[C] (4,2);\\draw (4,0) -- (3,1) to[L] (1,1);', [460, 360], { R1: [280, 280], C1: [380, 180], L1: [180, 180], J1: [380, 280] }],
+		// The right and bottom edges hold only corners of a wire, which the document does not declare.
+		['only the corners of a wire on two edges', '\\draw (1,0) to[R] (3,0) -- (4,0) -- (4,-3) -- (0,-3) -- (0,-2) to[C] (0,-1);', [560, 460], { R1: [280, 80], C1: [80, 230] }]
+	])('with %s, puts each declaration where the margin leaves it', (_, body, [width, height], positions) => {
+		const { source, fence } = emitted(body);
+		expect(fence.bounds).toEqual({ width, height });
+		expect(Object.fromEntries(declarations(source).map((d) => [d.id, [d.x, d.y]]))).toEqual(positions);
 	});
 
 	it('flips y: what TikZ draws higher has the smaller schemd y', () => {
@@ -301,6 +379,39 @@ describe('the source map (R-3.5)', () => {
 		expect(connection![2]).toBe(operation);
 	});
 
+	// Lines end at \n, \r\n or \r, and a column counts UTF-16 code units (R-4.1.4). Each row is a whole document, so
+	// that its line endings are its own, and every position in it was counted by hand: line:column-endColumn, then
+	// the TeX between the two columns.
+	it.each([
+		['tabs before an operation on a line of its own', '\\begin{circuitikz}\n\t\\draw (0,0)\n\t\tto[R]\n\t\t(2,0);\n\\end{circuitikz}', ['R1 3:3-8 to[R]']],
+		// Each of the two letters is two code units, so to[C] starts at column 30 and not at 28.
+		['two letters outside the BMP in a label', '\\begin{circuitikz}\n\\draw (0,0) to[R=𝛼𝛽] (2,0) to[C] (4,0);\n\\end{circuitikz}', ['R1 2:13-23 to[R=𝛼𝛽]', 'C1 2:30-35 to[C]', 'R1.out -> C1.in 2:30-35 to[C]']],
+		['comments that hold such letters', '\\begin{circuitikz}\n% 😀😀\n\\draw (0,0) to[R] (2,0); % 😀\n\\draw (2,0) to[C] (4,0);\n\\end{circuitikz}', ['R1 3:13-18 to[R]', 'C1 4:13-18 to[C]', 'R1.out -> C1.in 4:13-18 to[C]']],
+		['lines that end in \\r\\n', '\\begin{circuitikz}\r\n\\draw (0,0) to[R] (2,0)\r\n  to[C] (4,0);\r\n\\end{circuitikz}', ['R1 2:13-18 to[R]', 'C1 3:3-8 to[C]', 'R1.out -> C1.in 3:3-8 to[C]']],
+		['lines that end in \\r alone', '\\begin{circuitikz}\r\\draw (0,0) to[R] (2,0)\r  to[C] (4,0);\r\\end{circuitikz}', ['R1 2:13-18 to[R]', 'C1 3:3-8 to[C]', 'R1.out -> C1.in 3:3-8 to[C]']],
+		// \r\n, \n, then \r twice: the second \r ends an empty fourth line.
+		['every line ending in one document', '\\begin{circuitikz}\r\n\\draw (0,0) to[R] (2,0)\n  to[C] (4,0);\r\r\\draw (4,0) -- (4,2) to[L] (2,2);\n\\end{circuitikz}',
+			['R1 2:13-18 to[R]', 'C1 3:3-8 to[C]', 'L1 5:22-27 to[L]', 'R1.out -> C1.in 3:3-8 to[C]', 'C1.out -> L1.in 5:13-15 --']],
+		['a whole document on one line', '\\begin{circuitikz}\\draw (0,0) to[R] (2,0); \\draw (2,0) to[C] (4,0); \\draw (2,0) to[L] (2,2);\\end{circuitikz}',
+			['R1 1:31-36 to[R]', 'C1 1:56-61 to[C]', 'L1 1:81-86 to[L]', 'J1 1:37-42 (2,0)', 'R1.out -> J1.node 1:31-36 to[R]', 'J1.node -> C1.in 1:56-61 to[C]', 'J1.node -> L1.in 1:81-86 to[L]']],
+		// The junction is first reached by a relative coordinate, and is mapped to all of it.
+		['relative coordinates', '\\begin{circuitikz}\n\\draw (0,0) to[R] ++(2,0) to[C] ++(2,0);\n\\draw (2,0) to[L] +(0,2);\n\\end{circuitikz}',
+			['R1 2:13-18 to[R]', 'C1 2:27-32 to[C]', 'L1 3:13-18 to[L]', 'J1 2:19-26 ++(2,0)', 'R1.out -> J1.node 2:13-18 to[R]', 'J1.node -> C1.in 2:27-32 to[C]', 'J1.node -> L1.in 3:13-18 to[L]']],
+		['blanks inside an operation', '\\begin{circuitikz}\n\\draw (0,0) to[R] (2,0) to [ short ] (4,0) to[C] (6,0) --(6,2) to[L] (4,2);\n\\end{circuitikz}',
+			['R1 2:13-18 to[R]', 'C1 2:44-49 to[C]', 'L1 2:64-69 to[L]', 'R1.out -> C1.in 2:25-37 to [ short ]', 'C1.out -> L1.in 2:56-58 --']],
+		// A mapping has one line. What is written across two is mapped to its first token, so no entry ends before it starts.
+		['an operation written across two lines', '\\begin{circuitikz}\n\\draw (0,0) to[R=a\n  b] (2,0) to[\n C ] (4,0);\n\\end{circuitikz}', ['R1 2:13-15 to', 'C1 3:12-14 to', 'R1.out -> C1.in 3:12-14 to']],
+		['a coordinate written across two lines', '\\begin{circuitikz}\n\\draw (0,0) to[R] (2,\n0);\\draw (2,0) to[C] (4,0);\\draw (2,0) to[L] (2,2);\n\\end{circuitikz}',
+			['R1 2:13-18 to[R]', 'C1 3:16-21 to[C]', 'L1 3:40-45 to[L]', 'J1 2:19-20 (', 'R1.out -> J1.node 2:13-18 to[R]', 'J1.node -> C1.in 3:16-21 to[C]', 'J1.node -> L1.in 3:40-45 to[L]']]
+	])('counts lines and columns through %s', (_, tex, entries) => {
+		const { circuit } = graphOf(tex);
+		const output = emit(circuit!, TITLE);
+		const texLines = tex.split(/\r\n|\r|\n/), schemd = output.source.split('\n');
+		// A declaration is named by its ID, and a connection by its two ends.
+		const subject = (line: string) => line.includes(' -> ') ? line.slice(0, line.indexOf(' #')) : DECLARATION.exec(line)![2]!;
+		expect(output.sourceMap.map((m) => `${subject(schemd[m.schemdLine - 1]!)} ${m.line}:${m.column}-${m.endColumn} ${texLines[m.line - 1]!.slice(m.column - 1, m.endColumn - 1)}`)).toEqual(entries);
+	});
+
 	it('points a junction at the named coordinate in the path, not at its definition', () => {
 		const rows = mapped('\\coordinate (A) at (2,0);\n\\draw (0,0) to[R] (A);\n\\draw (A) to[C] (4,0);\n\\draw (A) to[L] (2,2);');
 		expect(rows.find(([line]) => line!.startsWith('junction'))).toEqual(['junction:J1 at (280, 280) #slate', '3:19', '(A)']);
@@ -323,6 +434,7 @@ describe('what core makes of every random circuit the graph accepts (R-3.3, ahea
 
 	it('finds no diagnostic, the parts where the TeX puts them, their terminals the right way round, and the nets the graph expects', () => {
 		let clean = 0, crossed = 0, overflowing = 0;
+		const mapped = { parts: 0, junctions: 0, wires: 0, touching: 0 };
 		for (let seed = 1; seed <= 3000; seed += 1) {
 			const { body: bare, steps } = randomCircuit(seed);
 			let turn = seed;
@@ -336,6 +448,35 @@ describe('what core makes of every random circuit the graph accepts (R-3.3, ahea
 			const { circuit, diagnostics } = graphOf(wrap(body));
 			if (circuit === undefined || diagnostics.length > 0) continue;
 			const output = emit(circuit, TITLE);
+			// What the TeX says, worked out from the steps alone: a zero-length wire is no point of the drawing.
+			const drawn = steps.filter((s) => !((s.kind === '--' || s.kind === 'short') && s.from[0] === s.to[0] && s.from[1] === s.to[1]));
+			const { at, bounds } = scale(drawn.flatMap((s) => [s.from, s.to]));
+
+			// The source map, from the text of the TeX alone (R-3.5): the nth part is the nth component operation, a
+			// junction is the first coordinate written at its point, and a connection is an operation of some path.
+			const tex = wrap(body).split('\n'), schemd = output.source.split('\n');
+			const spots = (pattern: RegExp) => tex.flatMap((text, row) => [...text.matchAll(pattern)].map((m) => ({ text: m[0], line: row + 1, column: m.index + 1, endColumn: m.index + 1 + m[0].length })));
+			const operations = spots(/to\[(?:R|C|L|battery1)[^\]]*\]/g), coordinates = spots(/\(-?\d+,-?\d+\)/g);
+			const place = ({ line, column, endColumn }: { line: number; column: number; endColumn: number }) => ({ line, column, endColumn });
+			const entries = output.sourceMap.map((m) => ({ ...place(m), schemd: schemd[m.schemdLine - 1]!, text: tex[m.line - 1]!.slice(m.column - 1, m.endColumn - 1) }));
+			const declared = entries.filter((entry) => DECLARATION.test(entry.schemd));
+			const mappedParts = declared.filter((entry) => !entry.schemd.startsWith('junction'));
+			expect(mappedParts.map(place), label).toEqual(operations.map(place));
+			mapped.parts += mappedParts.length;
+			for (const entry of declared.filter((item) => item.schemd.startsWith('junction'))) {
+				const [, , , , x, y] = DECLARATION.exec(entry.schemd)!;
+				const first = coordinates.find(({ text }) => { const point = at(text.slice(1, -1).split(',').map(Number) as [number, number]); return point.x === Number(x) && point.y === Number(y); });
+				expect(place(entry), `${label}\n${entry.schemd}`).toEqual(place(first!));
+				mapped.junctions += 1;
+			}
+			for (const entry of entries.filter((item) => item.schemd.includes(' -> '))) {
+				expect(entry.text, `${label}\n${entry.schemd}`).toMatch(/^(?:--|to\[[^\]]*\])$/);
+				// A connection mapped to the operation of a part has that part at one of its ends.
+				const part = operations.findIndex((operation) => operation.line === entry.line && operation.column === entry.column);
+				if (part >= 0) expect(entry.schemd, label).toContain(`${DECLARATION.exec(mappedParts[part]!.schemd)![2]}.`);
+				mapped[part >= 0 ? 'touching' : 'wires'] += 1;
+			}
+
 			const found = diagnoseSchematic(output.source, output.fence);
 			// Two things core refuses on this roomy grid, each told apart here by core's own measure of every declaration:
 			// two parts drawn across each other, which CircuiTikZ draws on top of each other too, and a label too wide
@@ -352,9 +493,6 @@ describe('what core makes of every random circuit the graph accepts (R-3.3, ahea
 			clean += 1;
 			expect(found, label).toEqual([]);
 			const document = compileSchematic(output.source, output.fence).document;
-			// What the TeX says, worked out from the steps alone: a zero-length wire is no point of the drawing.
-			const drawn = steps.filter((s) => !((s.kind === '--' || s.kind === 'short') && s.from[0] === s.to[0] && s.from[1] === s.to[1]));
-			const { at, bounds } = scale(drawn.flatMap((s) => [s.from, s.to]));
 			expect(output.fence.bounds, label).toEqual(bounds);
 			const counts = new Map<string, number>();
 			const parts = drawn.filter((s) => s.kind !== '--' && s.kind !== 'short').map((s, index) => {
@@ -379,6 +517,9 @@ describe('what core makes of every random circuit the graph accepts (R-3.3, ahea
 		expect(clean).toBeGreaterThan(250);
 		expect(crossed).toBeGreaterThan(0);
 		expect(overflowing).toBeGreaterThan(0);
+		// How much of the source map the loop above read, so that it cannot pass by reading nothing: every part, every
+		// junction, and every connection, made by a wire or by two things that touch.
+		expect(mapped).toEqual({ parts: 789, junctions: 11, wires: 94, touching: 277 });
 	});
 });
 
@@ -397,5 +538,34 @@ describe('what the graph accepts and core refuses, until the oracle is wired in 
 	])('%s', (_, body, code, roomier) => {
 		expect(verdict(body)).toEqual([code]);
 		expect(verdict(roomier)).toEqual([]);
+	});
+
+	// The exact length at which core starts to draw each of these, in hundredths of a TikZ unit. They are core's
+	// numbers, measured here and computed nowhere in the converter. If one moves, core moved it, and whatever the
+	// oracle tells the author of the TeX has to move with it.
+	const units = (n: number) => (n / 100).toFixed(2);
+	it.each<[string, (n: number) => string, [number, string | undefined][]]>([
+		['two parts meeting at a corner', (n) => `\\draw (0,0) to[R] (${units(n)},0) to[C] (${units(n)},${units(n)});`, [[84, 'geometry'], [118, 'geometry'], [119, undefined]]],
+		['a resistor and a battery meeting at a corner', (n) => `\\draw (0,0) to[R] (${units(n)},0) to[battery1] (${units(n)},${units(n)});`, [[84, 'geometry'], [118, 'geometry'], [119, undefined]]],
+		// Up to 0.93 the part lies over the junction itself. From 0.94 it clears it, and its wire has no room to leave.
+		['a part ending on a junction', (n) => tap(n / 100), [[84, 'geometry'], [93, 'geometry'], [94, 'routing'], [127, 'routing'], [128, undefined]]],
+		// At 0.84 the two terminals that face each other are the same point (2 x 42 = 84), and core wants them apart.
+		['two parts end to end across the page', (n) => `\\draw (0,0) to[R] (${units(n)},0) to[C] (${units(2 * n)},0);`, [[84, 'routing'], [85, undefined], [86, undefined]]],
+		['two parts end to end up the page', (n) => `\\draw (0,0) to[R] (0,${units(n)}) to[C] (0,${units(2 * n)});`, [[84, 'routing'], [85, undefined], [86, undefined]]]
+	])('%s: core draws it from one exact length on', (_, shape, lengths) => {
+		for (const [n, code] of lengths) expect(verdict(shape(n)), `${units(n)} units`).toEqual(code === undefined ? [] : [code]);
+	});
+
+	// A label is centred on its part, so one on a part that stands on the edge has 80 units on either side of it.
+	it.each<[string, (n: number) => string, number]>([
+		['lowercase letters on a part that stands upright', (n) => `\\draw (0,0) to[R=${'a'.repeat(n)}] (0,2);`, 22],
+		['digits on a part that stands upright', (n) => `\\draw (0,0) to[R=${'0'.repeat(n)}] (0,2);`, 22],
+		['math letters on a part that stands upright', (n) => `\\draw (0,0) to[R=$${'a'.repeat(n)}$] (0,2);`, 22],
+		['capitals on a part that stands upright', (n) => `\\draw (0,0) to[R=${'W'.repeat(n)}] (0,2);`, 13],
+		['lowercase letters on a part 2 units long', (n) => `\\draw (0,0) to[R=${'a'.repeat(n)}] (2,0);`, 52],
+		['lowercase letters on the shortest part', (n) => `\\draw (0,0) to[R=${'a'.repeat(n)}] (0.84,0);`, 35]
+	])('%s fit the margin up to an exact count', (_, shape, fits) => {
+		expect(verdict(shape(fits))).toEqual([]);
+		expect(verdict(shape(fits + 1))).toEqual(['geometry']);
 	});
 });
