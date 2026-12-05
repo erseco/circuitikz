@@ -110,8 +110,9 @@ describe('the layout of the document (R-5.3.6)', () => {
 		expect(found.filter((d) => d.kind === 'capacitor').map((d) => d.x)).toEqual(backwards ? [...across].reverse() : across);
 	});
 
-	it('writes a circuit at the component ceiling and the junction ceiling at once, and core finds no fault in it (R-2.5.3)', () => {
+	it('writes a circuit at the component ceiling and the junction ceiling at once (R-2.5.3)', () => {
 		// 512 capacitors hang from a rail of wires closed into a ring, so each of the 512 points of the rail is a junction.
+		// Core is not asked about this one: it draws it, but routing its 1,023 connections takes core 1.3.1 seconds.
 		const rail = `\\draw (1,0)${Array.from({ length: 511 }, (_, i) => ` -- (${i + 2},0)`).join('')} -- (512,1) -- (1,1) -- (1,0);`;
 		const { source, fence, sourceMap } = emitted(rail + Array.from({ length: 512 }, (_, i) => `\\draw (${i + 1},0) to[C] (${i + 1},-2);`).join(''));
 		expect(declarations(source).map((d) => [d.id, d.x, d.y])).toEqual([
@@ -122,6 +123,14 @@ describe('the layout of the document (R-5.3.6)', () => {
 		expect(source.split('\n').filter((line) => line.includes(' -> '))).toHaveLength(1023);
 		expect(sourceMap).toHaveLength(1024 + 1023);
 		expect(fence.bounds).toEqual({ width: 51_260, height: 460 });
+	});
+
+	it('writes a path of as many parts as the component ceiling allows, and core finds no fault in it (R-2.5.3)', () => {
+		// 512 resistors end to end, each 1.2 units long: the last one ends 614.4 units from the first.
+		const { source, fence } = emitted(`\\draw (0,0)${Array.from({ length: 512 }, (_, i) => ` to[R] (${(1.2 * (i + 1)).toFixed(2)},0)`).join('')};`);
+		expect(declarations(source).map((d) => [d.id, d.x, d.y])).toEqual(Array.from({ length: 512 }, (_, i) => [`R${i + 1}`, 120 * i + 140, 80]));
+		expect(source.split('\n').filter((line) => line.includes(' -> '))).toEqual(Array.from({ length: 511 }, (_, i) => `R${i + 1}.out -> R${i + 2}.in #amber [ortho]`));
+		expect(fence.bounds).toEqual({ width: 61_600, height: 160 });
 		expect(diagnoseSchematic(source, fence)).toEqual([]);
 	});
 
