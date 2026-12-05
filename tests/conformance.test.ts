@@ -2,7 +2,8 @@
 import { buildNetlist, compileSchematic, diagnoseSchematic, parseSchematicFence } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
 
-import { connectivityDifference, connectivityOf } from '../src/index';
+import { connectivityDifference, connectivityOf, convertCircuitikz } from '../src/index';
+import { graphOf } from './support.js';
 
 /**
  * The conformance corpus: one directory per case under
@@ -13,11 +14,12 @@ import { connectivityDifference, connectivityOf } from '../src/index';
  * - `meta.json`: the fence, where the case came from, a note on anything
  *   non-obvious it pins, and the connectivity the TeX describes.
  *
- * Until `convertCircuitikz` exists (milestone M2) this suite checks the corpus
- * itself: every expected document must be one `@schemd/core` accepts, routes
- * on its first pass, and wires as the TeX does. M2 adds the assertion that the
- * converter's output equals `expected.schemd` byte for byte — see
- * REQUIREMENTS.md §7.2.
+ * The suite checks the corpus itself: every expected document must be one
+ * `@schemd/core` accepts, routes on its first pass, and wires as the TeX does.
+ * It also checks the converter against it (R-7.2.2): `convertCircuitikz(input.tex)`
+ * must be `ok` and equal `expected.schemd` byte for byte, with the fence in
+ * `meta.json`. The connectivity in `meta.json` is written by hand, and must be
+ * the one the graph computes from the TeX before any schemd text exists (R-6.1).
  */
 
 interface Meta {
@@ -40,7 +42,7 @@ describe('conformance corpus', () => {
 	it('finds the cases it is meant to check', () => {
 		/* A glob that matched nothing would make every other case vacuous. */
 		expect(cases).toContain('series-battery');
-		expect(cases.length).toBeGreaterThanOrEqual(2);
+		expect(cases.length).toBeGreaterThanOrEqual(6);
 	});
 
 	it('gives every case all three files', () => {
@@ -75,6 +77,20 @@ describe('conformance corpus', () => {
 		it('expects the connectivity the TeX describes', () => {
 			const actual = connectivityOf(buildNetlist(compileSchematic(expected, fence).document));
 			expect(connectivityDifference(meta.connectivity, actual)).toBeUndefined();
+		});
+
+		it('is what convertCircuitikz returns for its input, byte for byte, in the same fence (R-7.2.2)', () => {
+			const result = convertCircuitikz(input, { title: fence.title! });
+			expect(result.diagnostics).toEqual([]);
+			expect(result.ok).toBe(true);
+			expect(result.source).toBe(expected);
+			expect(result.fence).toEqual(fence);
+			// One mapping for each line that is not blank (R-3.5).
+			expect(result.sourceMap.map((mapping) => mapping.schemdLine)).toEqual(expected.split('\n').flatMap((line, index) => line === '' ? [] : [index + 1]));
+		});
+
+		it('declares the connectivity the graph computes from the TeX alone (R-6.1)', () => {
+			expect(connectivityDifference(meta.connectivity, graphOf(input).circuit!.expected)).toBeUndefined();
 		});
 	});
 });
