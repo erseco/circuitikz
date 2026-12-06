@@ -348,7 +348,7 @@ const mutants = [
 		tests: ['tests/frontend.test.ts']
 	},
 	{
-		name: 'M1 never returns unsupported input as a success',
+		name: 'a refused input is never returned as a success',
 		file: 'src/convert.ts',
 		from: 'ok: false, source: undefined',
 		to: 'ok: true, source: undefined',
@@ -499,6 +499,27 @@ const mutants = [
 		file: 'src/topology.ts',
 		from: 'if (!wanted.has(terminal)) return',
 		to: 'if (false) return',
+		tests: ['tests/topology.test.ts']
+	},
+	{
+		name: 'a port that no connection reaches is a net of its own',
+		file: 'src/topology.ts',
+		from: 'nets.push([`${node.id}.${port}`])',
+		to: 'nets.push([])',
+		tests: ['tests/topology.test.ts']
+	},
+	{
+		name: 'a port already on a net is not a second net',
+		file: 'src/topology.ts',
+		from: 'if (!reached.has(`${node.id}.${port}`))',
+		to: 'if (true)',
+		tests: ['tests/topology.test.ts']
+	},
+	{
+		name: 'a junction is never a net of its own',
+		file: 'src/topology.ts',
+		from: 'if (!junctions.has(node.id)) for',
+		to: 'if (true) for',
 		tests: ['tests/topology.test.ts']
 	},
 	{
@@ -812,7 +833,7 @@ const mutants = [
 	{
 		name: `no graph after an earlier error`,
 		file: 'src/convert.ts',
-		from: `if (!diagnostics.items.some((item) => item.severity === 'error')) buildCircuit(`,
+		from: `failed() ? undefined : buildCircuit(`,
 		to: `buildCircuit(`,
 		tests: ['tests/graph.test.ts']
 	},
@@ -1260,17 +1281,17 @@ const mutants = [
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
-		name: `the fence is as wide and as tall as the drawing`,
+		name: `the fence leaves the sheet for core to measure`,
 		file: 'src/emitter.ts',
-		from: `width: circuit.bounds.width, height: circuit.bounds.height`,
-		to: `width: circuit.bounds.height, height: circuit.bounds.width`,
+		from: `fence: { bounds: 'auto', title }`,
+		to: `fence: { title }`,
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
 		name: `the fence carries the title`,
 		file: 'src/emitter.ts',
-		from: `height: circuit.bounds.height }, title }`,
-		to: `height: circuit.bounds.height }, title: 'Converted CircuiTikZ circuit' }`,
+		from: `fence: { bounds: 'auto', title }`,
+		to: `fence: { bounds: 'auto', title: 'Converted CircuiTikZ circuit' }`,
 		tests: ['tests/emitter.test.ts']
 	},
 	{
@@ -1279,6 +1300,195 @@ const mutants = [
 		from: `export const MARGIN = 80;`,
 		to: `export const MARGIN = 81;`,
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: 'the oracle compares the nets core builds with the ones the TeX describes',
+		file: 'src/verify.ts',
+		from: 'if (refusal === undefined) problem = connectivityDifference(',
+		to: 'if (refusal === undefined) problem = undefined && connectivityDifference(',
+		tests: ['tests/oracle.test.ts', 'tests/oracle-internal.test.ts']
+	},
+	{
+		name: 'a refusal of core\'s is never dropped',
+		file: 'src/verify.ts',
+		from: 'problem = refusal.message;',
+		to: 'problem = undefined;',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'what core throws is an internal diagnostic',
+		file: 'src/verify.ts',
+		from: 'problem = String(error);',
+		to: 'problem = undefined;',
+		tests: ['tests/oracle.test.ts', 'tests/oracle-internal.test.ts']
+	},
+	{
+		name: 'an internal diagnostic points at \\begin{circuitikz}',
+		file: 'src/verify.ts',
+		from: 'internal(d, problem, begin)',
+		to: 'internal(d, problem, circuit.parts[0].span)',
+		tests: ['tests/oracle.test.ts', 'tests/oracle-internal.test.ts']
+	},
+	{
+		name: 'an internal diagnostic has the internal code',
+		file: 'src/diagnostics.ts',
+		from: 'd.add(\'internal\',',
+		to: 'd.add(\'geometry\',',
+		tests: ['tests/oracle.test.ts', 'tests/oracle-internal.test.ts']
+	},
+	{
+		name: 'no document is returned before the oracle has seen it',
+		file: 'src/convert.ts',
+		from: 'verify(circuit, output, diagnostics, tree.span);',
+		to: '',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a document the oracle refused is not returned',
+		file: 'src/convert.ts',
+		from: 'if (!failed()) return { ok: true, ...output',
+		to: 'return { ok: true, ...output',
+		tests: ['tests/oracle.test.ts', 'tests/oracle-internal.test.ts']
+	},
+	{
+		name: 'two parts drawn over each other are the author\'s to fix',
+		file: 'src/verify.ts',
+		from: 'overlaps (\\w+) by (\\d+) units? (\\w+); move |',
+		to: 'overlaps (\\w+) by (\\d+) units? (\\w+); moves |',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a wire that would run through a neighbour is the author\'s to fix',
+		file: 'src/verify.ts',
+		from: ': the wire leaving it|',
+		to: ': the wire leaving its|',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a wire that would touch an unwired terminal is the author\'s to fix',
+		file: 'src/verify.ts',
+		from: ', which nothing is wired to|',
+		to: ', which nothing is wired too|',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'a connection with no route is the author\'s to fix',
+		file: 'src/verify.ts',
+		from: ' clears every component|',
+		to: ' clears every components|',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'two terminals too close to route apart are the author\'s to fix',
+		file: 'src/verify.ts',
+		from: ' sit too close to route apart)',
+		to: ' sit too close to route aparts)',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a drawing larger than a sheet is the author\'s to fix',
+		file: 'src/verify.ts',
+		from: '|(drawing) spans ',
+		to: '|(drawing) span ',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a drawing larger than a sheet names no part',
+		file: 'src/verify.ts',
+		from: 'if (known?.[6]) return limit(',
+		to: 'if (first && known?.[6]) return limit(',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a fence that states a size and is too small is a bug, not a crowded circuit',
+		file: 'src/verify.ts',
+		from: '|(drawing) spans \\d+x\\d+, which is more than )/',
+		to: '|(drawing|geometry) (?:spans \\d+x\\d+, which is more than|exceeds the declared) )/',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'a refusal about a part the circuit never declared is a bug',
+		file: 'src/verify.ts',
+		from: 'circuit.parts.find((part) => part.id === id) ??',
+		to: 'circuit.parts[0] ??',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'a refusal about a junction the circuit never declared is a bug',
+		file: 'src/verify.ts',
+		from: 'circuit.junctions.find((junction) => junction.id === id);',
+		to: 'circuit.junctions[0];',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'an overlap of two parts the TeX draws apart across is a bug',
+		file: 'src/verify.ts',
+		from: 'Math.abs(twice(first, \'x\') - twice(second, \'x\')) < 168 && ',
+		to: '',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'an overlap of two parts the TeX draws apart down is a bug',
+		file: 'src/verify.ts',
+		from: ' && Math.abs(twice(first, \'y\') - twice(second, \'y\')) < 168',
+		to: '',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'two parts 0.84 units apart across do not overlap',
+		file: 'src/verify.ts',
+		from: '< 168 && Math.abs(twice(first, \'y\')',
+		to: '< 169 && Math.abs(twice(first, \'y\')',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'two parts 0.84 units apart down do not overlap',
+		file: 'src/verify.ts',
+		from: '< 168) {',
+		to: '< 169) {',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'a part is where its midpoint is, not where it starts',
+		file: 'src/verify.ts',
+		from: 'circuit.vertices[\'vertex\' in item ? item.vertex : item.to]![axis]',
+		to: 'circuit.vertices[\'vertex\' in item ? item.vertex : item.from]![axis]',
+		tests: ['tests/oracle.test.ts']
+	},
+	{
+		name: 'an overlap is reported at the part core names first, about the other',
+		file: 'src/verify.ts',
+		from: 'return overlapping(d, second.span, +known![3]!, known![4]!, first.span);',
+		to: 'return overlapping(d, first.span, +known![3]!, known![4]!, second.span);',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'a wire with no room is reported at the thing core names first, about the other',
+		file: 'src/verify.ts',
+		from: 'return crowded(d, second.span, first.span);',
+		to: 'return crowded(d, first.span, second.span);',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'an overlap is given in TikZ units, a hundred to each of schemd\'s',
+		file: 'src/diagnostics.ts',
+		from: 'they overlap by ${amount / 100} TikZ units',
+		to: 'they overlap by ${amount} TikZ units',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'the size of a sheet is given in TikZ units, a hundred to each of schemd\'s',
+		file: 'src/verify.ts',
+		from: 'SCHEMATIC_LIMITS.maximumBound / SCALE, \'draw the circuit and its labels',
+		to: 'SCHEMATIC_LIMITS.maximumBound, \'draw the circuit and its labels',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: 'the other thing is named by where it starts in the TeX',
+		file: 'src/diagnostics.ts',
+		from: 'line ${span.line}, column ${span.column}`',
+		to: 'line ${span.line}, column ${span.endColumn}`',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
 	}
 ];
 

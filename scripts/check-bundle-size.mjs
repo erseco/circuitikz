@@ -26,7 +26,9 @@ const BUDGETS = [
 		   M2's budget from R-8.5.4, raised by its first pull request: the component
 		   table, label transcription and circuit graph (nets, junctions, overlap and
 		   dead-end checks, connections) measured 7904 B gzip / 7102 B brotli, +3199 B
-		   gzip. The emitter and the verification oracle must fit in what is left. */
+		   gzip. The emitter and the verification oracle must fit in what is left.
+		   They do, by 199 B: wired into convertCircuitikz they measured 9017 B gzip /
+		   8132 B brotli, +1113 B gzip. */
 		maxGzipBytes: 9 * 1024,
 		maxBrotliBytes: 9 * 1024
 	}

@@ -12,7 +12,8 @@ import type { SchematicFence } from '@schemd/core';
  *
  * - `syntax`: the input does not parse as the supported grammar.
  * - `unsupported`: valid CircuiTikZ that this converter does not convert.
- * - `geometry`: a construct the converter cannot place, such as a diagonal component.
+ * - `geometry`: a construct the converter cannot place, such as a diagonal component,
+ *   or parts drawn too close together for schemd to draw them and route their wires.
  * - `reference`: a named coordinate used before, or without, its definition.
  * - `limit`: input beyond a configured bound.
  * - `internal`: the converter produced schemd that `@schemd/core` rejected, or
@@ -63,7 +64,8 @@ export interface CircuitikzConversion {
 	readonly ok: boolean;
 	/** The schemd document; `undefined` whenever `ok` is false. Never partial. */
 	readonly source: string | undefined;
-	/** Bounds and title for the fence; `undefined` whenever `ok` is false. */
+	/** The fence: the title, and `bounds: 'auto'`, which leaves the sheet for `@schemd/core` to measure from the drawing.
+	 * `compileSchematic(source, fence).sheet` is its size. `undefined` whenever `ok` is false. */
 	readonly fence: SchematicFence | undefined;
 	/** Every problem found, errors and warnings, in source order. */
 	readonly diagnostics: readonly CircuitikzDiagnostic[];
