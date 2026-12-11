@@ -803,6 +803,97 @@ const mutants = [
 		tests: ['tests/components.test.ts']
 	},
 	{
+		name: `\\mathrm is dropped in math`,
+		file: 'src/labels.ts',
+		from: `if (math && token.value === '\\\\mathrm') {`,
+		to: `if (false) {`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\mathrm needs an argument`,
+		file: 'src/labels.ts',
+		from: `if (next === undefined || next === '}')`,
+		to: `if (false)`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\mathrm at the end of a label has no argument`,
+		file: 'src/labels.ts',
+		from: `next === undefined || next`,
+		to: `next`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\mathrm before a closing brace has no argument`,
+		file: 'src/labels.ts',
+		from: `|| next === '}') {`,
+		to: `) {`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a missing \\mathrm argument is not also an empty label`,
+		file: 'src/labels.ts',
+		from: `'an argument after \\\\mathrm', token); refused = true;`,
+		to: `'an argument after \\\\mathrm', token);`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\ensuremath needs a braced argument`,
+		file: 'src/labels.ts',
+		from: `if (next !== '{') {`,
+		to: `if (false) {`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a missing \\ensuremath argument is not also an empty label`,
+		file: 'src/labels.ts',
+		from: `'a braced argument after \\\\ensuremath', token); refused = true;`,
+		to: `'a braced argument after \\\\ensuremath', token);`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\ensuremath is a no-op in math`,
+		file: 'src/labels.ts',
+		from: `else if (!math) {`,
+		to: `else {`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\ensuremath opens math`,
+		file: 'src/labels.ts',
+		from: `{ math = true; ensured = 1;`,
+		to: `{ ensured = 1;`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `\\ensuremath ends at its closing brace`,
+		file: 'src/labels.ts',
+		from: `))) { math = false; continue; }`,
+		to: `))) { continue; }`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `braces nest inside \\ensuremath`,
+		file: 'src/labels.ts',
+		from: `+(token.value === '{') - +(token.value === '}')`,
+		to: `-(token.value === '}')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `the brace that opens \\ensuremath is not drawn`,
+		file: 'src/labels.ts',
+		from: `if (token === opening) continue;`,
+		to: ``,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a blank ends a control word`,
+		file: 'src/labels.ts',
+		from: `if (space && !math) { word = false; output.push(' '); }`,
+		to: `if (space && !math) { output.push(' '); }`,
+		tests: ['tests/components.test.ts']
+	},
+	{
 		name: `a wire that closes a cycle adds no link`,
 		file: 'src/graph.ts',
 		from: `if (nets.join(from, to)) links.push(`,
@@ -980,8 +1071,8 @@ const mutants = [
 	{
 		name: `TeX ignores blanks in math`,
 		file: 'src/labels.ts',
-		from: `if (space && !math) output.push(' ');`,
-		to: `if (space) output.push(' ');`,
+		from: `if (space && !math) {`,
+		to: `if (space) {`,
 		tests: ['tests/components.test.ts']
 	},
 	{
