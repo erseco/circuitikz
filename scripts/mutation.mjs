@@ -299,18 +299,144 @@ const mutants = [
 		tests: ['tests/rejections.test.ts']
 	},
 	{
-		name: 'a statement command inside braces does not end recovery',
+		name: "recovery stops before the next statement command",
 		file: 'src/parser.ts',
-		from: 'if (depth === 0 && this.statementStart()) return;',
-		to: 'if (this.statementStart()) return;',
+		from: "if (this.statementStart() && !groups.at(-1)) return;",
+		to: "",
 		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
 	},
 	{
-		name: 'recovery stops before the next statement command',
+		name: "a statement command inside a closed group does not end recovery",
 		file: 'src/parser.ts',
-		from: 'if (depth === 0 && this.statementStart()) return;',
-		to: '',
-		tests: ['tests/rejections.test.ts']
+		from: "if (this.statementStart() && !groups.at(-1)) return;",
+		to: "if (this.statementStart()) return;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "recovery ends at a semicolon at depth 0",
+		file: 'src/parser.ts',
+		from: "else if (token.value === ';' && groups.length === 0) return;",
+		to: "",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "recovery ignores semicolons inside braces, closed or not",
+		file: 'src/parser.ts',
+		from: "else if (token.value === ';' && groups.length === 0) return;",
+		to: "else if (token.value === ';') return;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a closing brace ends its group",
+		file: 'src/parser.ts',
+		from: "else if (token.value === '}') groups.pop();",
+		to: "",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a brace no } closes is no group",
+		file: 'src/parser.ts',
+		from: "if (token.value === '{') groups.push(this.closes(this.cursor));",
+		to: "if (token.value === '{') groups.push(true);",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a brace a } closes is a group",
+		file: 'src/parser.ts',
+		from: "if (token.value === '{') groups.push(this.closes(this.cursor));",
+		to: "if (token.value === '{') groups.push(false);",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a brace closes when the level falls back to where it opened",
+		file: 'src/parser.ts',
+		from: "return this.lowest[at]! <= this.level[at]! - depth;",
+		to: "return this.lowest[at]! < this.level[at]! - depth;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "an opening brace raises the level",
+		file: 'src/parser.ts',
+		from: "level += token.value === '{' ? 1 :",
+		to: "level += token.value === '{' ? 0 :",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a closing brace lowers the level",
+		file: 'src/parser.ts',
+		from: "token.value === '}' ? -1 : 0; return before;",
+		to: "token.value === '}' ? 0 : 0; return before;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "the lowest level looks ahead to the environment end",
+		file: 'src/parser.ts',
+		from: "lowest[at] = Math.min(lowest[at]!, lowest[at + 1]!);",
+		to: "lowest[at] = lowest[at]!;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "the lowest level stops at the environment end",
+		file: 'src/parser.ts',
+		from: "for (let at = tokens.findIndex((_, index) => this.boundary(index)) - 1;",
+		to: "for (let at = tokens.length - 2;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "the innermost carried brace closes first",
+		file: 'src/parser.ts',
+		from: "(_, index) => this.closes(this.cursor, carried - index));",
+		to: "(_, index) => this.closes(this.cursor, index + 1));",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "the next statement ends braces left open after node",
+		file: 'src/parser.ts',
+		from: "!this.at('\\\\par') && !this.boundary() && !(this.statementStart() && !this.closes(this.cursor))) {",
+		to: "!this.at('\\\\par') && !this.boundary() && true) {",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a command first in closed node text is text",
+		file: 'src/parser.ts',
+		from: "!this.at('\\\\par') && !this.boundary() && !(this.statementStart() && !this.closes(this.cursor))) {",
+		to: "!this.at('\\\\par') && !this.boundary() && !this.statementStart()) {",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "an option list hands its open braces to recovery",
+		file: 'src/parser.ts',
+		from: "this.carried = depth;",
+		to: "",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "recovery reads the carried braces once",
+		file: 'src/parser.ts',
+		from: "this.carried = 0;",
+		to: "",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "text between the braces is refused",
+		file: 'src/parser.ts',
+		from: "refuseNode(this.diagnostics, 'Node text', this.token); this.cursor -= 1;",
+		to: "this.cursor -= 1;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "recovery after node text starts back at its brace",
+		file: 'src/parser.ts',
+		from: "'Node text', this.token); this.cursor -= 1; return undefined;",
+		to: "'Node text', this.token); return undefined;",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "recovery after a body left open starts back at its brace",
+		file: 'src/parser.ts',
+		from: "if (!this.expect('}')) { this.cursor -= 1; return undefined; }",
+		to: "if (!this.expect('}')) { return undefined; }",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
 	},
 	{
 		name: 'a coordinate stops before the next statement command',
@@ -390,17 +516,10 @@ const mutants = [
 		tests: ['tests/frontend.test.ts']
 	},
 	{
-		name: 'recovery ignores semicolons in braces',
+		name: "recovery stops at the environment end",
 		file: 'src/parser.ts',
-		from: 'else if (token.value === \';\' && depth === 0) return;',
-		to: 'else if (token.value === \';\') return;',
-		tests: ['tests/frontend.test.ts']
-	},
-	{
-		name: 'recovery stops at the environment end',
-		file: 'src/parser.ts',
-		from: 'private boundary(): boolean { return this.token.kind === \'eof\' || this.delimiter(\'\\\\end\'); }',
-		to: 'private boundary(): boolean { return this.token.kind === \'eof\'; }',
+		from: "private boundary(at = this.cursor): boolean { return this.tokens[at]!.kind === 'eof' || this.delimiter('\\\\end', at); }",
+		to: "private boundary(at = this.cursor): boolean { return this.tokens[at]!.kind === 'eof'; }",
 		tests: ['tests/frontend.test.ts']
 	},
 	{
@@ -427,8 +546,8 @@ const mutants = [
 	{
 		name: 'short is a wire rather than a component',
 		file: 'src/parser.ts',
-		from: 'if (!parsed.some((key) => key.name === \'short\'))',
-		to: 'if (true)',
+		from: "if (!parsed.some((key) => key.name === 'short') && !this.component(operation))",
+		to: "if (!this.component(operation))",
 		tests: ['tests/frontend.test.ts']
 	},
 	{
@@ -1626,8 +1745,15 @@ const mutants = [
 	{
 		name: `a part is mapped to its to[...]`,
 		file: 'src/emitter.ts',
-		from: `, part.span);`,
-		to: `, circuit.connections[0]?.span ?? part.span);`,
+		from: "]`}`, part.span);",
+		to: "]`}`, circuit.connections[0]?.span ?? part.span);",
+		tests: ['tests/emitter.test.ts']
+	},
+	{
+		name: `a ground is mapped to its node`,
+		file: 'src/emitter.ts',
+		from: "label-pos=right]`, part.span);",
+		to: "label-pos=right]`, circuit.connections[0]?.span ?? part.span);",
 		tests: ['tests/emitter.test.ts']
 	},
 	{
@@ -1971,6 +2097,202 @@ const mutants = [
 		file: 'src/diagnostics.ts',
 		from: 'line ${span.line}, column ${span.column}`',
 		to: 'line ${span.line}, column ${span.endColumn}`',
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a node name before the options is refused, at its (",
+		file: 'src/parser.ts',
+		from: "\t\tif (named()) return undefined;\n",
+		to: "",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a node name after the options is refused, at its (",
+		file: 'src/parser.ts',
+		from: "if (named() || !this.expect('{'))",
+		to: "if (!this.expect('{'))",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a node with no options is no ground",
+		file: 'src/parser.ts',
+		from: "if (keys.length === 0 || this.at('at')) {",
+		to: "if (this.at('at')) {",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a second ground is an option too many",
+		file: 'src/parser.ts',
+		from: "index > 0 || key.name !== 'ground'",
+		to: "key.name !== 'ground'",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "any other option makes a node no ground",
+		file: 'src/parser.ts',
+		from: "key.name !== 'ground' || key.value",
+		to: "key.value",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "ground takes no value",
+		file: 'src/parser.ts',
+		from: " || key.value !== undefined);",
+		to: ");",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a blank line between the braces is a syntax error",
+		file: 'src/parser.ts',
+		from: "if (!this.at('}') && !this.at('\\\\par') && ",
+		to: "if (!this.at('}') && ",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a node placed with at after its options is refused at node",
+		file: 'src/parser.ts',
+		from: "keys.length === 0 || this.at('at')",
+		to: "keys.length === 0",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a ground counts against the components ceiling",
+		file: 'src/parser.ts',
+		from: "return this.component(node) ? {",
+		to: "return true ? {",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a path reads node[ground]{}",
+		file: 'src/parser.ts',
+		from: "if (this.at('node')) {",
+		to: "if (false) {",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "the \\\\node message says how to write a ground",
+		file: 'src/parser.ts',
+		from: "(start.value === '\\\\node' ? refuseNode : unsupported)",
+		to: "unsupported",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "the node message shows the ground form",
+		file: 'src/diagnostics.ts',
+		from: "write a ground as node[ground]{} right after a point of a \\\\draw path.",
+		to: "use the documented CircuiTikZ subset instead.",
+		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a ground is at the current point",
+		file: 'src/coordinates.ts',
+		from: "if (current !== undefined) segments.push({ fromSpan: currentSpan",
+		to: "if (false) segments.push({ fromSpan: currentSpan",
+		tests: ['tests/frontend.test.ts', 'tests/graph.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "the vertex a ground makes is named by its point",
+		file: 'src/coordinates.ts',
+		from: "segments.push({ fromSpan: currentSpan, toSpan: currentSpan, from: current, to: current",
+		to: "segments.push({ fromSpan: element.span, toSpan: element.span, from: current, to: current",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "node[ground]{} is a ground part",
+		file: 'src/convert.ts',
+		from: "segment.operation === 'ground' ? GROUND : undefined",
+		to: "undefined",
+		tests: ['tests/graph.test.ts', 'tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground is one edge end at its point",
+		file: 'src/graph.ts',
+		from: "if (!ground) vertices[to]!.degree += 1;",
+		to: "vertices[to]!.degree += 1;",
+		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground is no component segment to measure",
+		file: 'src/graph.ts',
+		from: "if (!ground && (dx !== 0",
+		to: "if ((dx !== 0",
+		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground has one terminal",
+		file: 'src/graph.ts',
+		from: "ground ? [[part.from, part.first, true] as const] : ",
+		to: "",
+		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a connection to a ground ends at it",
+		file: 'src/graph.ts',
+		from: "if (anchor.ground !== other.ground) forward = other.ground;",
+		to: "",
+		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground terminal is marked as one",
+		file: 'src/graph.ts',
+		from: "span: part.span, ground });",
+		to: "span: part.span, ground: false });",
+		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground is drawn slate",
+		file: 'src/components.ts',
+		from: "kind: 'ground', prefix: 'G', color: 'slate'",
+		to: "kind: 'ground', prefix: 'G', color: 'amber'",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground hangs below its point",
+		file: 'src/emitter.ts',
+		from: "${y + GROUND}",
+		to: "${y}",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground is earth, its designator right of its wire",
+		file: 'src/emitter.ts',
+		from: "[style=earth label-pos=right]`",
+		to: "[style=earth]`",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground hangs 1.26 units below its point",
+		file: 'src/limits.ts',
+		from: "export const GROUND = 126;",
+		to: "export const GROUND = 125;",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground is where it hangs when core says it overlaps",
+		file: 'src/verify.ts',
+		from: "? 2 * GROUND : 0);",
+		to: "? 0 : 0);",
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a ground hangs below, not beside, its point",
+		file: 'src/verify.ts',
+		from: "axis === 'y' && 'spec' in item",
+		to: "'spec' in item",
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "a ground with no room is the one reported",
+		file: 'src/verify.ts',
+		from: "grounded(named[1]) && !grounded(named[0]) ? [named[1], named[0]] : named",
+		to: "named",
+		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: "two grounds are reported in core's order",
+		file: 'src/verify.ts',
+		from: "grounded(named[1]) && !grounded(named[0])",
+		to: "grounded(named[1])",
 		tests: ['tests/oracle.test.ts', 'tests/rejections.test.ts']
 	}
 ];
