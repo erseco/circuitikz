@@ -254,10 +254,15 @@ fixture pins it.
 | `battery`, `battery2` | `source [type=battery]` | to be established from the source, per row | M3 |
 | `D`, `diode`, `empty diode`, `full diode` | `diode` | `anode` → `cathode` | M3 |
 | `zD`, `leD` | `diode [type=zener]`, `diode [type=led]` | `anode` → `cathode` | M3 |
-| `nos`, `ospst` | `switch [type=spst]` | `in` → `out` | M3 |
-| `ncs`, `cspst` | — | — | `unsupported` until `@schemd/core` draws a closed switch (#2 §4) |
+| `nos`, `normal open switch`, `ospst`, `opening switch`, `cspst`, `closing switch`, `switch`, `spst` | `switch [type=spst]` | `in` → `out` | M3 |
+| `ncs`, `normal closed switch` | — | — | `unsupported` until `@schemd/core` draws a closed switch (#2 §4) |
 | `short` | a wire | — | M2 |
 | `node[ground]{}` at a point | `ground` | `in` at the point | M3 |
+
+A row maps a CircuiTikZ shape to the schemd part with the same terminals, not to its exact glyph:
+`european resistor` becomes core's resistor. So the arrow `ospst` and `cspst` draw, towards opening or
+towards closure, is not kept and gives no diagnostic. It shows how the switch is worked, not what it
+connects (R-1.2), and core's `switch [type=spst]` draws none.
 
 Every other name, including `open`, `V`, `I`, `vsource`, `isource`, sources with a voltage
 direction, transistors and op-amps, is `unsupported`. A future milestone that adds a source MUST
