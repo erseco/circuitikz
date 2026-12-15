@@ -4,6 +4,17 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
 `Verified`, `Performance`, `Documented`. Dates are npm publication dates; unpublished versions say
 `Unreleased`.
 
+## [Unreleased]
+
+### Verified
+
+- One more conformance case, `invert-other-names`: a ring that inverts every name no other case
+  inverts, checked against CircuiTikZ. They are the two-cell `battery`, `diode`, `empty diode`,
+  `full diode`, `normal open switch`, `closing switch`, `switch` and `spst`. The property tests
+  already swapped their terminals (R-8.4.4); now each one also has an inverted example in the
+  byte-for-byte corpus. The conformance suite fails if a battery, diode or switch name has none, so
+  a name added later comes with its inverted case (R-4.4.2).
+
 ## [0.1.0] - 2026-12-13
 
 First npm release of `@schemd/circuitikz`, converting a strict, topology-verified subset of
