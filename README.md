@@ -112,6 +112,11 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 | `ncs`, `normal closed switch` | `switch [type=spst-closed]` (`#emerald`) | `in` → `out` |
 | `push button`, `nopb`, `normally open push button` | `switch [type=pushbutton]` (`#emerald`) | `in` → `out` |
 | `ncpb`, `normally closed push button` | `switch [type=pushbutton-nc]` (`#emerald`) | `in` → `out` |
+| `lamp`, `bulb` | `load [type=lamp]` (`#amber`) | `in` → `out` |
+| `fuse` | `protection [type=fuse]` (`#rose`) | `in` → `out` |
+| `ammeter` | `meter [type=ammeter]` (`#slate`) | `in` → `out` |
+| `voltmeter` | `meter [type=voltmeter]` (`#slate`) | `in` → `out` |
+| `rmeter` with `t=A` / `t=V` | `meter [type=ammeter]` / `meter [type=voltmeter]` (`#slate`) | `in` → `out` |
 | `short` | wire | — |
 | `node[ground]{}` (right after a point in `\draw`) | `ground [style=earth label-pos=right]` (`#slate`) | `in` (0.84 units below the point) |
 
@@ -125,7 +130,7 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
   inductor, so `european inductor` stays a coil.
 - **Arrows on `ospst`/`cspst`:** action arrows are dropped without warning because schemd's `spst`
   switch carries none and terminal connectivity is unchanged.
-- **Excluded:** the pressed push buttons `nopbc` and `ncpbo`, `V`/`I` sources, meters, transistors,
+- **Excluded:** the pressed push buttons `nopbc` and `ncpbo`, `V`/`I` sources, `afuse`, meters other than `ammeter` and `voltmeter`, transistors,
   op-amps, `\node` statements, `v=`/`i=` branch annotations, `fixbatteries`, `[european]`, and
   preamble options (`RPvoltages`/`EFvoltages`, `[european]`/`[american]` on the package).
 

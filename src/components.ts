@@ -1,6 +1,7 @@
 import type { Key, Span } from './ast.js';
 import { Diagnostics, presentation, syntax, unsupported } from './diagnostics.js';
 import { labelOf } from './labels.js';
+import { textOf } from './lexer.js';
 
 export type LabelSide = 'ccw' | 'cw';
 
@@ -41,6 +42,12 @@ const DIODE = def('diode', 'D', 'rose', '', 'anode', 'cathode', 'anode');
 /** CircuiTikZ pivots a switch's lever at the start of its path; a push button is symmetric (pgfcircbipoles.tex). */
 const SWITCH = def('switch', 'S', 'emerald');
 
+const AMMETER = def('meter', 'P', 'slate', 'ammeter'), VOLTMETER = def('meter', 'P', 'slate', 'voltmeter');
+/** rmeter is CircuiTikZ's generic round meter, symmetric, drawing the text t sets (pgfcirc.defines.tex line 951);
+ * only t=A and t=V name a meter core draws. eXeLearning's AI prompt writes meters this way. */
+const RMETER = def('meter', 'P', 'slate');
+const METERS: Readonly<Record<string, Definition>> = { A: AMMETER, V: VOLTMETER };
+
 /** CircuiTikZ pgfcircbipoles.tex: resistor/generic, capacitor, inductor,
  * the batteries (battery, battery1 and battery2 draw the long plate at the start unless
  * \ifpgf@circ@fixbatteries), the diodes and the switches drawn open, whose lever pivots at the start
@@ -63,6 +70,12 @@ export const DEFINITIONS: readonly (readonly [readonly string[], Definition])[] 
 	[['ncs', 'normal closed switch'], { ...SWITCH, variant: 'spst-closed' }],
 	[['push button', 'nopb', 'normally open push button'], { ...SWITCH, variant: 'pushbutton' }],
 	[['ncpb', 'normally closed push button'], { ...SWITCH, variant: 'pushbutton-nc' }],
+	// Symmetric glyphs (shapes lamp, bulb, fuse, ammeter, voltmeter); designators after IEC 81346-2.
+	[['lamp', 'bulb'], def('load', 'E', 'amber', 'lamp')],
+	[['fuse'], def('protection', 'F', 'rose', 'fuse')],
+	[['ammeter'], AMMETER],
+	[['voltmeter'], VOLTMETER],
+	[['rmeter'], RMETER],
 	[['short'], def('wire', '', '', '', '', '', '')]
 ];
 
@@ -86,7 +99,7 @@ export function presentationKey(key: Key, diagnostics: Diagnostics): boolean {
 /** Resolve one explicit kind and one label; conflicts are errors, never precedence guesses. */
 export function partOf(keys: readonly Key[], source: string, styles: Styles, span: Span, diagnostics: Diagnostics): PartSpec | undefined {
 	let definition: Definition | undefined, label: string | undefined, labelSide: LabelSide | undefined;
-	let labelled = false, invert = false;
+	let labelled = false, invert = false, text: string | undefined;
 	for (const key of keys) {
 		const found = BY_NAME.get(key.name);
 		let labelKey = false, side: LabelSide | undefined;
@@ -98,6 +111,7 @@ export function partOf(keys: readonly Key[], source: string, styles: Styles, spa
 			labelKey = true;
 			side = LABEL_SIDES[key.name] ?? undefined;
 		} else if (key.name === 'invert' && key.value === undefined) invert = true;
+		else if (key.name === 't' && key.value !== undefined && text === undefined && keys.some((k) => k.name === 'rmeter')) text = textOf(key.value);
 		else if (!presentationKey(key, diagnostics)) unsupported(diagnostics, `Option ${key.name}`, key.span);
 		if (labelKey) {
 			if (labelled) syntax(diagnostics, 'exactly one label-bearing option', key.span);
@@ -109,6 +123,10 @@ export function partOf(keys: readonly Key[], source: string, styles: Styles, spa
 		}
 	}
 	if (definition === undefined) { syntax(diagnostics, 'one supported component kind in to[...]', span); return undefined; }
+	if (definition === RMETER) {
+		definition = METERS[text ?? ''];
+		if (definition === undefined) { unsupported(diagnostics, 'rmeter without t=A or t=V', span); return undefined; }
+	}
 	if (definition.kind === 'wire' && (labelled || invert)) unsupported(diagnostics, 'Labels or invert on short wires', span);
 	return { ...(definition === RESISTOR && styles.european ? IEC : definition), label, labelSide, inverted: invert !== (definition.kind === 'source' && styles.fixBatteries) };
 }

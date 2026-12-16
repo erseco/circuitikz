@@ -1223,6 +1223,118 @@ const mutants = [
 		tests: ['tests/components.test.ts']
 	},
 	{
+		name: `lamp is a lamp`,
+		file: 'src/components.ts',
+		from: `['lamp', 'bulb']`,
+		to: `['bulb']`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `bulb is a lamp`,
+		file: 'src/components.ts',
+		from: `['lamp', 'bulb']`,
+		to: `['lamp']`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a lamp is a load`,
+		file: 'src/components.ts',
+		from: `def('load', 'E', 'amber', 'lamp')`,
+		to: `def('lamp', 'E', 'amber', 'lamp')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `core draws a lamp as a lamp`,
+		file: 'src/components.ts',
+		from: `def('load', 'E', 'amber', 'lamp')`,
+		to: `def('load', 'E', 'amber', '')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `fuse is a fuse`,
+		file: 'src/components.ts',
+		from: `[['fuse'], def(`,
+		to: `[['afuse'], def(`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `core draws a fuse as a fuse`,
+		file: 'src/components.ts',
+		from: `def('protection', 'F', 'rose', 'fuse')`,
+		to: `def('protection', 'F', 'rose', '')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an ammeter is a meter named P`,
+		file: 'src/components.ts',
+		from: `def('meter', 'P', 'slate', 'ammeter')`,
+		to: `def('meter', 'A', 'slate', 'ammeter')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an ammeter draws A`,
+		file: 'src/components.ts',
+		from: `def('meter', 'P', 'slate', 'ammeter')`,
+		to: `def('meter', 'P', 'slate', 'voltmeter')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `t=A is an ammeter and t=V a voltmeter`,
+		file: 'src/components.ts',
+		from: `{ A: AMMETER, V: VOLTMETER }`,
+		to: `{ A: VOLTMETER, V: AMMETER }`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `t is read on an rmeter only`,
+		file: 'src/components.ts',
+		from: `keys.some((k) => k.name === 'rmeter')`,
+		to: `true`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a second t is refused`,
+		file: 'src/components.ts',
+		from: `text === undefined && keys.some`,
+		to: `keys.some`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a bare t is refused`,
+		file: 'src/components.ts',
+		from: `key.name === 't' && key.value !== undefined`,
+		to: `key.name === 't'`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an rmeter needs its t`,
+		file: 'src/components.ts',
+		from: `if (definition === RMETER) {`,
+		to: `if (false) {`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an rmeter without t is refused`,
+		file: 'src/components.ts',
+		from: `definition = METERS[text ?? ''];`,
+		to: `definition = METERS[text ?? 'A'];`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `rmeter is a meter`,
+		file: 'src/components.ts',
+		from: `[['rmeter'], RMETER]`,
+		to: `[['rmeterwa'], RMETER]`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a voltmeter draws V`,
+		file: 'src/components.ts',
+		from: `def('meter', 'P', 'slate', 'voltmeter')`,
+		to: `def('meter', 'P', 'slate', 'ammeter')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
 		name: `a closed switch draws its lever closed`,
 		file: 'src/components.ts',
 		from: `'spst-closed'`,

@@ -283,6 +283,11 @@ fixture pins it.
 | `ncs`, `normal closed switch` | `switch [type=spst-closed]` | `in` → `out` | 0.2.0 (#42) |
 | `push button`, `nopb`, `normally open push button` | `switch [type=pushbutton]` | `in` → `out` | 0.2.0 (#42) |
 | `ncpb`, `normally closed push button` | `switch [type=pushbutton-nc]` | `in` → `out` | 0.2.0 (#42) |
+| `lamp`, `bulb` | `load [type=lamp]` | `in` → `out` | 0.3.0 |
+| `fuse` | `protection [type=fuse]` | `in` → `out` | 0.3.0 |
+| `ammeter` | `meter [type=ammeter]` | `in` → `out` | 0.3.0 |
+| `voltmeter` | `meter [type=voltmeter]` | `in` → `out` | 0.3.0 |
+| `rmeter` with `t=A` or `t=V` | `meter [type=ammeter]` or `meter [type=voltmeter]` | `in` → `out` | 0.3.0 |
 | `short` | a wire | — | M2 |
 | `node[ground]{}` right after a point (R-4.3.2) | `ground [style=earth label-pos=right]` | `in`, 0.84 units below the point (R-5.3.2) | M3 |
 
@@ -304,6 +309,16 @@ three bars below the point (`tex/pgfcircmonopoles.tex`, shape ground). Core's `e
 same three bars; its default, `signal`, is a triangle. The other ground shapes, `rground`, `sground`,
 `tground`, `nground`, `pground`, `cground` and `eground`, are `unsupported` (R-4.3.2).
 
+`lamp`, `bulb`, `fuse`, `ammeter` and `voltmeter` draw symmetric shapes (`tex/pgfcircbipoles.tex`, shapes
+ammeter, voltmeter, fuse, lamp and bulb), so their terminals follow the path like a resistor's. Core draws
+`bulb` as its lamp, and a meter's letter upright and without CircuiTikZ's diagonal arrow, which changes no
+terminal. Designators follow IEC 81346-2: `E` for a lamp, `F` for a fuse, `P` for a meter. `afuse` marks
+one end, which core's fuse cannot, and stays `unsupported`, as do `ohmmeter` and the instruments core
+does not draw. `rmeter` is CircuiTikZ's generic round meter, symmetric, drawing upright the text `t` sets
+(`tex/pgfcirc.defines.tex`); eXeLearning's AI prompt writes ammeters and voltmeters as `rmeter, t=A` and
+`rmeter, t=V`. Only those two texts name a meter core draws, so `rmeter` with any other `t`, or none, is
+`unsupported`, and so is `t` on any other part. `rmeterwa`, the same meter with an arrow, stays out.
+
 Every other name, including `open`, `V`, `I`, `vsource`, `isource`, sources with a voltage
 direction, transistors and op-amps, is `unsupported`. A future milestone that adds a source MUST
 first settle CircuiTikZ's voltage-direction conventions (`voltage dir`, `EFvoltages`,
@@ -317,6 +332,7 @@ first settle CircuiTikZ's voltage-direction conventions (`voltage dir`, `EFvolta
 | `l^=text`, `a^=text` | The label, placed on the counter-clockwise side of the `\draw` segment via `label-pos` (R-5.3.2) |
 | `l_=text`, `a=text`, `a_=text` | The label, placed on the clockwise side of the `\draw` segment via `label-pos` (R-5.3.2) |
 | `invert` | Swaps the terminals; pinned by a fixture for every name of every polar kind |
+| `t=A`, `t=V` | On `rmeter` only: the meter type (R-4.4.1); `unsupported` anywhere else, or a second time |
 | `-*`, `*-`, `*-*`, `-o`, `o-`, `o-o` and the other pole shapes | Presentation: a warning |
 | `mirror`, `color=`, `line width=`, `thick`, `thin`, `dashed` | Presentation: a warning |
 | `v`, `v_`, `v^`, `v<`, `v>`, `i`, `i_`, `i^`, `i<`, `i>`, `f`, `name`, `n` and any other key | `unsupported` |

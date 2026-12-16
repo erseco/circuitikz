@@ -1,0 +1,25 @@
+{
+  "origin": "CircuiTikZ 1.8.7 (be9cedb) tex/pgfcircbipoles.tex lines 6734-6744 and 6756-6767: shapes ammeter and voltmeter, a metering circle with a letter; lines 7870-7888: shape fuse; lines 8016-8034: shape lamp; all four symmetric; lines 7288, 7290, 8203 and 8213: ammeter, voltmeter, lamp and fuse draw them, with an ordinary label; REQUIREMENTS.md R-4.4.1",
+  "fence": "schemd bounds=\"auto\" title=\"Converted CircuiTikZ circuit\"",
+  "note": "A school circuit: battery1, a fuse and an ammeter in series with a lamp, and a voltmeter across the lamp, so the lamp and the voltmeter share two junctions. Each symmetric part starts at its in terminal. CircuiTikZ turns the meter letter and its diagonal arrow with the path; core draws the letter upright and no arrow, which changes no terminal.",
+  "connectivity": [
+    [
+      "B1.negative",
+      "F1.in"
+    ],
+    [
+      "B1.positive",
+      "E1.out",
+      "P2.out"
+    ],
+    [
+      "E1.in",
+      "P1.out",
+      "P2.in"
+    ],
+    [
+      "F1.out",
+      "P1.in"
+    ]
+  ]
+}

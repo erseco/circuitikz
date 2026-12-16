@@ -1,0 +1,7 @@
+source:B1 at (180, 280) #blue [type=battery orientation=left]
+load:E1 at (280, 180) #amber [type=lamp orientation=up]
+switch:S1 at (80, 180) #emerald [type=spst orientation=down]
+
+B1.positive -> S1.out #blue [ortho]
+B1.negative -> E1.in #blue [ortho]
+E1.out -> S1.in #amber [ortho]
