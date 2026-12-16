@@ -100,7 +100,8 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 
 | CircuiTikZ syntax | schemd emission | Terminals (start → end) |
 | --- | --- | --- |
-| `R`, `resistor`, `american resistor`, `european resistor` | `resistor` (`#amber`) | `in` → `out` |
+| `R`, `resistor`, `american resistor` | `resistor` (`#amber`) | `in` → `out` |
+| `european resistor`; `R` and `resistor` under `[european resistors]` | `resistor [standard=iec]` (`#amber`) | `in` → `out` |
 | `C`, `capacitor` | `capacitor` (`#cyan`) | `in` → `out` |
 | `L`, `inductor`, `american inductor`, `cute inductor`, `european inductor` | `inductor` (`#purple`) | `in` → `out` |
 | `battery`, `battery1`, `battery2` | `source [type=battery]` (`#blue`) | `positive` → `negative` (reversed by `voltage dir=RP\|EF`) |
@@ -117,11 +118,16 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 - **Polarity:** batteries place their positive plate at the start of the segment by default (or at
   the end under `\begin{circuitikz}[voltage dir=RP]` / `[voltage dir=EF]`; `old`/`noold` clear the
   flag; last option wins). Bare `invert` inside `to[...]` swaps a component's two terminals.
+- **European resistors:** `\begin{circuitikz}[european resistors]` draws `R` and `resistor` as IEC
+  rectangles and `[american resistors]` as zigzags; of several, the last wins, and with neither they
+  are American. `european resistor` and `american resistor` always draw their own shape. `[european]`
+  is refused, pointing to `[european resistors]`: it also sets inductors, and core draws no IEC
+  inductor, so `european inductor` stays a coil.
 - **Arrows on `ospst`/`cspst`:** action arrows are dropped without warning because schemd's `spst`
   switch carries none and terminal connectivity is unchanged.
 - **Excluded:** the pressed push buttons `nopbc` and `ncpbo`, `V`/`I` sources, meters, transistors,
-  op-amps, `\node` statements, `v=`/`i=` branch annotations, `fixbatteries`, and preamble options
-  (`RPvoltages`/`EFvoltages`).
+  op-amps, `\node` statements, `v=`/`i=` branch annotations, `fixbatteries`, `[european]`, and
+  preamble options (`RPvoltages`/`EFvoltages`, `[european]`/`[american]` on the package).
 
 ### Coordinates and paths
 

@@ -141,7 +141,7 @@ describe('the layout of the document (R-5.3.6)', () => {
 describe('declarations (R-4.4.1, R-4.5.4, R-5.3.3, R-5.3.5)', () => {
 	it.each([
 		['R', 'resistor:R1 at (180, 80) #amber'], ['resistor', 'resistor:R1 at (180, 80) #amber'],
-		['american resistor', 'resistor:R1 at (180, 80) #amber'], ['european resistor', 'resistor:R1 at (180, 80) #amber'],
+		['american resistor', 'resistor:R1 at (180, 80) #amber'], ['european resistor', 'resistor:R1 at (180, 80) #amber [standard=iec]'],
 		['C', 'capacitor:C1 at (180, 80) #cyan'], ['capacitor', 'capacitor:C1 at (180, 80) #cyan'],
 		['L', 'inductor:L1 at (180, 80) #purple'], ['inductor', 'inductor:L1 at (180, 80) #purple'],
 		['american inductor', 'inductor:L1 at (180, 80) #purple'], ['cute inductor', 'inductor:L1 at (180, 80) #purple'],

@@ -1,7 +1,7 @@
 import { resolveCoordinates } from './coordinates.js';
 import { Diagnostics, limit, unsupported } from './diagnostics.js';
 import { emit } from './emitter.js';
-import { GROUND, partOf, presentationKey } from './components.js';
+import { GROUND, partOf, presentationKey, type Styles } from './components.js';
 import { buildCircuit } from './graph.js';
 import { scan, textOf } from './lexer.js';
 import { optionsOf } from './options.js';
@@ -16,25 +16,32 @@ import type { CircuitikzConversion, ConvertCircuitikzOptions } from './types.js'
 const DIRECTIONS = ['RP', 'EF', 'old', 'noold'];
 const direction = (key: Key): number => key.name === 'voltage dir' && key.value !== undefined ? DIRECTIONS.indexOf(textOf(key.value)) : -1;
 
-/** Whether an environment's voltage dir turns batteries round (R-4.4.3). pgfkeys runs the keys in order, so the last one
- * wins; with none, the flag keeps CircuiTikZ's default, clear, as after old. */
-export function fixesBatteries(keys: readonly Key[]): boolean {
-	return (keys.map(direction).filter((choice) => choice >= 0).at(-1) ?? 2) < 2;
+/** CircuiTikZ's two resistor styles, pgfcircbipoles.tex lines 113-114; the subset takes them bare, as one key each. */
+const RESISTORS = ['american resistors', 'european resistors'];
+const resistors = (key: Key): number => key.value === undefined ? RESISTORS.indexOf(key.name) : -1;
+
+/** What an environment's options set. pgfkeys runs the keys in order, so the last one of each kind wins. With no voltage dir,
+ * batteries keep CircuiTikZ's default, clear, as after old (R-4.4.3); with no resistor style, R is American (R-4.4.1). */
+export function stylesOf(keys: readonly Key[]): Styles {
+	const last = (choose: (key: Key) => number, otherwise: number): number => keys.map(choose).filter((choice) => choice >= 0).at(-1) ?? otherwise;
+	return { fixBatteries: last(direction, 2) < 2, european: last(resistors, 0) === 1 };
 }
 
 /** Only keys explicitly listed in R-4.4.2 can be ignored with a warning; voltage dir is read on the environment only (R-4.1.2). */
 function keysOf(keys: readonly Key[], diagnostics: Diagnostics, environment: boolean): void {
 	for (const key of keys) {
-		if (environment && direction(key) >= 0) continue;
-		if (!presentationKey(key, diagnostics)) unsupported(diagnostics, `Option ${key.name}`, key.span);
+		if (environment && (direction(key) >= 0 || resistors(key) >= 0)) continue;
+		// [european] also sets European inductors, which core cannot draw (R-4.1.2).
+		if (environment && key.name === 'european') diagnostics.add('unsupported', 'Option european is not supported, as schemd has no European inductor; use [european resistors].', key.span);
+		else if (!presentationKey(key, diagnostics)) unsupported(diagnostics, `Option ${key.name}`, key.span);
 	}
 }
 
 /** Give each to[...] its part, and split |- and -| at their corner, which is a vertex of the graph (R-4.3.2). */
-export function segmentsOf(resolved: readonly ResolvedSegment[], source: string, fixBatteries: boolean, diagnostics: Diagnostics): Segment[] {
+export function segmentsOf(resolved: readonly ResolvedSegment[], source: string, styles: Styles, diagnostics: Diagnostics): Segment[] {
 	const segments: Segment[] = [];
 	for (const segment of resolved) {
-		const spec = segment.operation === 'to' ? partOf(segment.keys, source, fixBatteries, segment.span, diagnostics) : segment.operation === 'ground' ? GROUND : undefined;
+		const spec = segment.operation === 'to' ? partOf(segment.keys, source, styles, segment.span, diagnostics) : segment.operation === 'ground' ? GROUND : undefined;
 		if (segment.operation === '|-' || segment.operation === '-|') {
 			const corner = segment.operation === '|-' ? { x: segment.from.x, y: segment.to.y } : { x: segment.to.x, y: segment.from.y };
 			segments.push({ ...segment, to: corner, toSpan: segment.span, spec });
@@ -60,7 +67,7 @@ export function convertCircuitikz(source: string, options?: ConvertCircuitikzOpt
 		if (diagnostics.items.length === 0) {
 			const tree = parse(tokens, diagnostics, (keys, environment) => keysOf(keys, diagnostics, environment));
 			if (tree !== undefined) {
-				const segments = segmentsOf(resolveCoordinates(tree, diagnostics), source, fixesBatteries(tree.keys), diagnostics);
+				const segments = segmentsOf(resolveCoordinates(tree, diagnostics), source, stylesOf(tree.keys), diagnostics);
 				const failed = (): boolean => diagnostics.items.some((item) => item.severity === 'error');
 				// The graph is built only from a path that resolved and parsed cleanly, so its findings are never cascades.
 				const circuit = failed() ? undefined : buildCircuit(segments, tree.span, diagnostics);

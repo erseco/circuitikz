@@ -46,9 +46,14 @@ const BUDGETS = [
 		   numeric graph keys, O(1) component map) plus options.labels, label-pos
 		   placement (l^=/l_=/a=/a^=/a_=), and core 1.8.0+ render: false opt-in
 		   measure 25611 B minified (-1594 B vs 0.1.0), 10697 B gzip / 9690 B brotli,
-		   fitting inside the unchanged 10.5 KiB / 9.5 KiB budgets. */
-		maxGzipBytes: 10.5 * 1024,
-		maxBrotliBytes: 9.5 * 1024
+		   fitting inside the unchanged 10.5 KiB / 9.5 KiB budgets.
+		   Raised for 0.3.0 by European resistors (#43): the IEC row, the
+		   environment's resistor styles read with voltage dir, standard=iec in the
+		   emitter and the [european] refusal measure 10836 B gzip / 9813 B brotli,
+		   +163 B gzip / +123 B brotli on the 10673 B / 9690 B before them, 84 B
+		   over 10.5 KiB. */
+		maxGzipBytes: 11 * 1024,
+		maxBrotliBytes: 10 * 1024
 	}
 ];
 

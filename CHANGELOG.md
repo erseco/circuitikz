@@ -4,6 +4,22 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
 `Verified`, `Performance`, `Documented`. Dates are npm publication dates; unpublished versions say
 `Unreleased`.
 
+## [Unreleased]
+
+### Added
+
+- European resistors (#43): `european resistor` becomes `resistor [standard=iec]`, the IEC rectangle,
+  with the same ports. `\begin{circuitikz}[european resistors]` and `[american resistors]` set how
+  `R` and `resistor` are drawn, the last one winning, and American with neither, as in CircuiTikZ.
+  `american resistor` and `european resistor` always draw their own shape. `[european]` stays
+  unsupported, with a message pointing to `[european resistors]`, since core draws no IEC inductor.
+  Two conformance cases, one for each order of the styles, pin both overrides and `invert`.
+
+### Fixed
+
+- The `origin` of the `switch-closed-push-buttons` conformance case cited lines and keys only its
+  inverted twin uses.
+
 ## [0.2.0] - 2026-12-15
 
 Adds sheet-level label visibility (`labels`), standard CircuiTikZ per-component label placement

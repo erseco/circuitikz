@@ -4,6 +4,9 @@ import { labelOf } from './labels.js';
 
 export type LabelSide = 'ccw' | 'cw';
 
+/** What the environment's options set for the whole circuit (R-4.1.2). */
+export interface Styles { readonly fixBatteries: boolean; readonly european: boolean }
+
 export interface Definition {
 	readonly kind: string;
 	readonly prefix: string;
@@ -12,6 +15,8 @@ export interface Definition {
 	readonly last: string;
 	readonly canonical: string;
 	readonly variant: string;
+	/** Core's drawing standard, `iec` for CircuiTikZ's European resistor (R-4.4.1). */
+	readonly standard?: string;
 }
 export interface PartSpec extends Definition {
 	readonly label: string | undefined;
@@ -21,6 +26,12 @@ export interface PartSpec extends Definition {
 
 const def = (kind: string, prefix: string, color: string, variant = '', first = 'in', last = 'out', canonical = 'in'): Definition =>
 	({ kind, prefix, color, first, last, canonical, variant });
+
+/** CircuiTikZ draws `R` and `resistor` American unless the environment's last resistor style is
+ * `european resistors`; `american resistor` and `european resistor` always draw their own shape
+ * (pgfcircbipoles.tex lines 113-114 and 881-882). Core draws the European one as `standard=iec`. */
+const RESISTOR = def('resistor', 'R', 'amber');
+const IEC: Definition = { ...RESISTOR, standard: 'iec' };
 
 /** CircuiTikZ draws a diode's triangle from the start of its path to its end,
  * with the bar at the end (pgfcircbipoles.tex, \pgf@circ@basicdiodeshape), and
@@ -38,7 +49,10 @@ const SWITCH = def('switch', 'S', 'emerald');
  * push buttons pushbutton and ncpushbutton (core 1.7); pgfcircpath.tex's inverted xscale. Core ports, not
  * glyph pixels, determine terminal names. M3 extends this same table, never the parser. */
 export const DEFINITIONS: readonly (readonly [readonly string[], Definition])[] = [
-	[['R', 'resistor', 'american resistor', 'european resistor'], def('resistor', 'R', 'amber')],
+	[['R', 'resistor'], RESISTOR],
+	// Its own object, so the environment's style never reaches it.
+	[['american resistor'], { ...RESISTOR }],
+	[['european resistor'], IEC],
 	[['C', 'capacitor'], def('capacitor', 'C', 'cyan')],
 	[['L', 'inductor', 'american inductor', 'cute inductor', 'european inductor'], def('inductor', 'L', 'purple')],
 	[['battery1', 'battery', 'battery2'], def('source', 'B', 'blue', 'battery', 'positive', 'negative', 'negative')],
@@ -70,7 +84,7 @@ export function presentationKey(key: Key, diagnostics: Diagnostics): boolean {
 }
 
 /** Resolve one explicit kind and one label; conflicts are errors, never precedence guesses. */
-export function partOf(keys: readonly Key[], source: string, fixBatteries: boolean, span: Span, diagnostics: Diagnostics): PartSpec | undefined {
+export function partOf(keys: readonly Key[], source: string, styles: Styles, span: Span, diagnostics: Diagnostics): PartSpec | undefined {
 	let definition: Definition | undefined, label: string | undefined, labelSide: LabelSide | undefined;
 	let labelled = false, invert = false;
 	for (const key of keys) {
@@ -96,5 +110,5 @@ export function partOf(keys: readonly Key[], source: string, fixBatteries: boole
 	}
 	if (definition === undefined) { syntax(diagnostics, 'one supported component kind in to[...]', span); return undefined; }
 	if (definition.kind === 'wire' && (labelled || invert)) unsupported(diagnostics, 'Labels or invert on short wires', span);
-	return { ...definition, label, labelSide, inverted: invert !== (definition.kind === 'source' && fixBatteries) };
+	return { ...(definition === RESISTOR && styles.european ? IEC : definition), label, labelSide, inverted: invert !== (definition.kind === 'source' && styles.fixBatteries) };
 }
