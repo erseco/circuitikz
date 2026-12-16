@@ -936,6 +936,13 @@ const mutants = [
 		tests: ['tests/components.test.ts']
 	},
 	{
+		name: `a definition's standard is its own, never the host's Object.prototype's`,
+		file: 'src/components.ts',
+		from: `canonical, variant, standard: undefined })`,
+		to: `canonical, variant })`,
+		tests: ['tests/host.test.ts']
+	},
+	{
 		name: `the environment's resistor style is read`,
 		file: 'src/convert.ts',
 		from: `european: last(resistors, 0) === 1`,

@@ -16,8 +16,9 @@ export interface Definition {
 	readonly last: string;
 	readonly canonical: string;
 	readonly variant: string;
-	/** Core's drawing standard, `iec` for CircuiTikZ's European resistor (R-4.4.1). */
-	readonly standard?: string;
+	/** Core's drawing standard, `iec` for CircuiTikZ's European resistor (R-4.4.1). Always an own property,
+	 * so a `standard` on the host's Object.prototype is never read in its place (R-2.2.1). */
+	readonly standard: 'iec' | undefined;
 }
 export interface PartSpec extends Definition {
 	readonly label: string | undefined;
@@ -26,7 +27,7 @@ export interface PartSpec extends Definition {
 }
 
 const def = (kind: string, prefix: string, color: string, variant = '', first = 'in', last = 'out', canonical = 'in'): Definition =>
-	({ kind, prefix, color, first, last, canonical, variant });
+	({ kind, prefix, color, first, last, canonical, variant, standard: undefined });
 
 /** CircuiTikZ draws `R` and `resistor` American unless the environment's last resistor style is
  * `european resistors`; `american resistor` and `european resistor` always draw their own shape
