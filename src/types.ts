@@ -5,7 +5,7 @@
  * changes this file changes the package's API and needs the maintainer's
  * review (see `.github/CODEOWNERS`); REQUIREMENTS.md §3 is the prose behind it.
  */
-import type { SchematicFence } from '@schemd/core';
+import type { SchematicFence, SchematicLabelMode } from '@schemd/core';
 
 /**
  * What a problem in the TeX source is about.
@@ -56,6 +56,8 @@ export interface ConvertCircuitikzOptions {
 	readonly strict?: boolean;
 	/** Longest TeX input accepted, in UTF-16 code units. */
 	readonly maxSourceLength?: number;
+	/** Label visibility written to the emitted fence (`'both'`, `'value'`, `'id'`, or `'none'`). */
+	readonly labels?: SchematicLabelMode;
 }
 
 /** Everything one conversion produces. */
@@ -64,7 +66,7 @@ export interface CircuitikzConversion {
 	readonly ok: boolean;
 	/** The schemd document; `undefined` whenever `ok` is false. Never partial. */
 	readonly source: string | undefined;
-	/** The fence: the title, and `bounds: 'auto'`, which leaves the sheet for `@schemd/core` to measure from the drawing.
+	/** The fence: the title, optional non-default `labels` and `bounds: 'auto'`, which leaves the sheet for `@schemd/core` to measure from the drawing.
 	 * `compileSchematic(source, fence).sheet` is its size. `undefined` whenever `ok` is false. */
 	readonly fence: SchematicFence | undefined;
 	/** Every problem found, errors and warnings, in source order. */

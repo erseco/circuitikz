@@ -6,6 +6,7 @@ import type { Diagnostics } from './diagnostics.js';
 import type { Emission } from './emitter.js';
 import { GROUND, SCALE } from './limits.js';
 import { connectivityDifference, connectivityOf } from './topology.js';
+import type { CircuitConnectivity } from './types.js';
 
 /**
  * The refusals of core's that a correct circuit reaches for lack of room (R-6.5), by their wording:
@@ -13,6 +14,12 @@ import { connectivityDifference, connectivityOf } from './topology.js';
  * and a drawing larger than a sheet may be. Core gives them no finer code than their family.
  */
 const CROWDED = /^(?:No orthogonal route from )?(\w+)(?:\.\w+)? (?:overlaps (\w+) by (\d+) units? (\w+); move |(?:sits against|to|and) (\w+)(?:: the wire leaving it|\.\w+, which nothing is wired to|\.\w+ clears every component|\.\w+ sit too close to route apart)|(drawing) spans \d+x\d+, which is more than )/;
+
+/** Core 1.8.0 and later skip SVG serialization. Earlier supported versions ignore this flag. */
+const NON_SVG = { render: false } as const;
+
+const same = (a: CircuitConnectivity, b: CircuitConnectivity): boolean =>
+	a.length === b.length && a.every((net, i) => net.length === b[i]!.length && net.every((t, j) => t === b[i]![j]));
 
 /**
  * The oracle (R-6.3): core must compile the emitted document and build from it the nets the TeX describes.
@@ -22,13 +29,17 @@ export function verify(circuit: Circuit, output: Emission, d: Diagnostics, begin
 	const drawn = (id: string | undefined): Part | Junction | undefined =>
 		circuit.parts.find((part) => part.id === id) ?? circuit.junctions.find((junction) => junction.id === id);
 	/** Twice where the TeX puts a thing on one axis: a part at its midpoint, a junction at its point, a ground below its point (R-5.3.2). */
-	const twice = (item: Part | Junction, axis: 'x' | 'y'): number =>
-		circuit.vertices['vertex' in item ? item.vertex : item.from]![axis] + circuit.vertices['vertex' in item ? item.vertex : item.to]![axis]
+	const twice = (item: Part | Junction, axis: 'x' | 'y'): number => {
+		const origin = axis === 'x' ? circuit.bounds.minX : circuit.bounds.maxY;
+		return (circuit.vertices['vertex' in item ? item.vertex : item.from]![axis] - origin)
+			+ (circuit.vertices['vertex' in item ? item.vertex : item.to]![axis] - origin)
 			- (axis === 'y' && 'spec' in item && item.spec.kind === 'ground' ? 2 * GROUND : 0);
+	};
 	let problem: string | undefined, compiled: ReturnType<typeof compileSchematic> | undefined;
 	try {
-		compiled = compileSchematic(output.source, output.fence);
-		problem = connectivityDifference(circuit.expected, connectivityOf(buildNetlist(compiled.document)));
+		compiled = compileSchematic(output.source, { ...output.fence, ...NON_SVG });
+		const actual = connectivityOf(buildNetlist(compiled.document));
+		problem = same(circuit.expected, actual) ? undefined : connectivityDifference(circuit.expected, actual);
 	} catch (error) {
 		problem = String(error);
 		// A refusal is core's own error, thrown while the document compiles. Its message is the sentence, behind the line when it has one.

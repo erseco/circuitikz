@@ -77,6 +77,7 @@ Invalid option keys, types, or ranges throw `TypeError`.
 | `title` | non-empty string, ≤ 120 code units | `'Converted CircuiTikZ circuit'` | Fence title |
 | `strict` | boolean | `false` | Promote presentation warnings to errors |
 | `maxSourceLength` | integer `1`…`1_000_000` | `100_000` | Maximum TeX input length (UTF-16 code units) |
+| `labels` | `'both' \| 'value' \| 'id' \| 'none'` | `'both'` | Sheet-level label visibility (`fence.labels` omitted when `'both'`) |
 
 ### Exports
 
@@ -142,14 +143,18 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
   `\angle`, `\circ`, `\degree`, `\leftarrow`, `\leftrightarrow`, `\Rightarrow`), `\surd` (rewritten
   to `\sqrt`), `\mathrm` (unwrapped since schemd draws upright text), and math spaces `\,`, `\;`,
   `\:`, `\ `.
-- **Label keys:** `NAME=text` and `l=text` (no warning); `l_=`, `l^=`, `a=`, `a_=`, `a^=` keep the
-  label and emit a presentation warning.
+- **Label keys and placement (`label-pos`):** `NAME=text` and `l=text` use core's default label
+  placement. Standard CircuiTikZ side-positioning keys map from the `\draw` segment's travel
+  direction to schemd's `label-pos` option with no warning: `l^=` and `a^=` place the label on the
+  counter-clockwise side (`top`/`right`/`bottom`/`left` for segments drawn right/down/left/up), and
+  `l_=`, `a=`, `a_=` place it on the clockwise side (`bottom`/`left`/`top`/`right`), independent of
+  `invert` or `voltage dir`. Use `options.labels` (`'both' | 'value' | 'id' | 'none'`) to control
+  sheet-level designator/value visibility via `fence.labels`.
 
 ### Presentation-only keys (warnings)
 
 Ignored with a `warning` (or `error` under `strict: true`): `mirror`, `thick`, `thin`, `dashed`,
-`color=...`, `line width=...`, pole markers (`-*`, `*-`, `*-*`, `-o`, `o-`, `o-o`), and positioned
-label keys (`l_=`, `l^=`, `a=`, `a_=`, `a^=`).
+`color=...`, `line width=...`, and pole markers (`-*`, `*-`, `*-*`, `-o`, `o-`, `o-o`).
 
 ### Resource limits
 
@@ -171,7 +176,7 @@ Every diagnostic carries `{ code, severity, message, line, column, endColumn }`,
 | Code | Meaning |
 | --- | --- |
 | `syntax` | Malformed TeX/TikZ grammar, missing `;` or `{`, excess decimal precision (> 2 decimals), blank line inside a construct, or duplicate component/label key |
-| `unsupported` | Valid CircuiTikZ construct outside the 0.1.0 subset (or a presentation-only key, emitted with `severity: 'warning'`) |
+| `unsupported` | Valid CircuiTikZ construct outside the supported subset (or a presentation-only key, emitted with `severity: 'warning'`) |
 | `geometry` | Diagonal or too-short (< 0.84) component, overlapping segments, interior T-endpoint, or a circuit too tightly spaced for `@schemd/core` to draw and route |
 | `reference` | Undefined or duplicate named `(coordinate)` |
 | `limit` | Input exceeds a resource ceiling, exact integer coordinate range, or `@schemd/core`'s maximum sheet size (`10,485.76` TikZ units) |

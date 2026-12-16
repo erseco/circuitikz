@@ -201,6 +201,51 @@ describe('labels as core reads them back (R-4.5)', () => {
 	});
 });
 
+describe('label placement and fence label mode (R-4.4.2, R-5.3.1, R-5.3.2)', () => {
+	const DIRS: [string, number, number, string, string][] = [
+		['right', 2, 0, 'top', 'bottom'],
+		['down', 0, -2, 'right', 'left'],
+		['left', -2, 0, 'bottom', 'top'],
+		['up', 0, 2, 'left', 'right']
+	];
+	const KEYS: [string, 'none' | 'ccw' | 'cw'][] = [
+		['NAME', 'none'], ['l', 'none'],
+		['l^', 'ccw'], ['a^', 'ccw'],
+		['l_', 'cw'], ['a', 'cw'], ['a_', 'cw']
+	];
+
+	it.each(DIRS.flatMap(([dir, dx, dy, ccw, cw]) => KEYS.flatMap(([key, side]) => [false, true].map((invert) => ({
+		dir, dx, dy, key, invert, pos: side === 'none' ? undefined : side === 'ccw' ? ccw : cw
+	})))))('maps %s drawn %s (invert=%s) to label-pos=%s', ({ dx, dy, key, invert, pos }) => {
+		const spec = key === 'NAME' ? `R=10k${invert ? ',invert' : ''}` : `R,${key}=10k${invert ? ',invert' : ''}`;
+		const body = `\\draw (0,0) to[${spec}] (${dx},${dy});`;
+		const output = emitted(body);
+		const [decl] = declarations(output.source);
+		if (pos === undefined) expect(decl!.options ?? '').not.toContain('label-pos=');
+		else expect(decl!.options).toContain(`label-pos=${pos}`);
+		expect(diagnoseSchematic(output.source, output.fence)).toEqual([]);
+		const [component] = compileSchematic(output.source, output.fence).document.components;
+		expect(component!.label).toBe('10k');
+		if (pos !== undefined) expect(component!.labelPos).toBe(pos);
+	});
+
+	it('emits label-pos alongside variant and orientation options on batteries', () => {
+		expect(lines('\\draw (0,0) to[battery1,l_=5V] (0,2);')[0]).toBe('source:B1 "5V" at (80, 180) #blue [type=battery orientation=down label-pos=right]');
+		expect(lines('\\draw (0,0) to[battery1,l^=5V] (0,2);', '[voltage dir=RP]')[0]).toBe('source:B1 "5V" at (80, 180) #blue [type=battery orientation=up label-pos=left]');
+	});
+
+	it('emits fence.labels only when the mode differs from the default both', () => {
+		const circuit = accepted('\\draw (0,0) to[R=100] (2,0);');
+		expect(emit(circuit, TITLE).fence).toEqual({ bounds: 'auto', title: TITLE });
+		expect(emit(circuit, TITLE, 'both').fence).toEqual({ bounds: 'auto', title: TITLE });
+		for (const mode of ['value', 'id', 'none'] as const) {
+			const output = emit(circuit, TITLE, mode);
+			expect(output.fence).toEqual({ bounds: 'auto', title: TITLE, labels: mode });
+			expect(diagnoseSchematic(output.source, output.fence)).toEqual([]);
+		}
+	});
+});
+
 describe('orientation, from the ports core gives the emitted part (R-5.3.2, R-4.4.3)', () => {
 	const directions: [string, number, number][] = [['right', 1, 0], ['left', -1, 0], ['up', 0, 1], ['down', 0, -1]];
 	const cases = ['R', 'C', 'L', 'battery1', 'battery', 'battery2', 'D', 'zD', 'leD', 'nos', 'ospst', 'cspst', 'closing switch', 'switch', 'spst', 'opening switch', 'normal open switch', 'ncs', 'push button', 'ncpb'].flatMap((kind) => directions.flatMap(([direction, dx, dy]) =>
@@ -370,6 +415,9 @@ describe('positions (R-5.3.2, R-5.3.4)', () => {
 		['\\draw (-0.01,-0.01) to[R] (0.84,-0.01);', [[122, 80]]],
 		['\\draw (-0.01,-0.01) to[R] (0.84,-0.01);\\draw (2.84,-0.01) to[C] (2.84,0.84);', [[122, 165], [365, 122]]],
 		['\\draw (-7.77,3.33) to[L] (-7.77,1.5);', [[80, 171]]],
+		// Adding one local offset to a still-absolute endpoint can round a half-unit up.
+		['\\draw (90071992547406.90,0) to[R] ++(1.50,0) to[R,l^=X] ++(1.01,0);', [[155, 80], [280, 80]]],
+		['\\draw (0,90071992547409.89) to[R] ++(0,-1.50) to[R,l^=X] ++(0,-1.01);', [[80, 155], [80, 280]]],
 		// Whole midpoints are untouched.
 		['\\draw (0,0) to[R] (0.84,0);', [[122, 80]]],
 		['\\draw (0,0) to[R] (0.86,0);', [[123, 80]]]
