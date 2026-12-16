@@ -798,22 +798,22 @@ const mutants = [
 	{
 		name: `RP and EF turn batteries, old and noold do not`,
 		file: 'src/convert.ts',
-		from: `.at(-1) ?? 2) < 2;`,
-		to: `.at(-1) ?? 2) < 3;`,
+		from: `fixBatteries: last(direction, 2) < 2`,
+		to: `fixBatteries: last(direction, 2) < 3`,
 		tests: ['tests/components.test.ts']
 	},
 	{
 		name: `EF turns batteries as RP does`,
 		file: 'src/convert.ts',
-		from: `.at(-1) ?? 2) < 2;`,
-		to: `.at(-1) ?? 2) < 1;`,
+		from: `fixBatteries: last(direction, 2) < 2`,
+		to: `fixBatteries: last(direction, 2) < 1`,
 		tests: ['tests/components.test.ts']
 	},
 	{
 		name: `with no voltage dir, batteries are not turned`,
 		file: 'src/convert.ts',
-		from: `.at(-1) ?? 2) < 2;`,
-		to: `.at(-1) ?? 0) < 2;`,
+		from: `fixBatteries: last(direction, 2) < 2`,
+		to: `fixBatteries: last(direction, 0) < 2`,
 		tests: ['tests/components.test.ts']
 	},
 	{
@@ -854,28 +854,28 @@ const mutants = [
 	{
 		name: `voltage dir is refused off the environment`,
 		file: 'src/convert.ts',
-		from: `if (environment && direction(key) >= 0) continue;`,
-		to: `if (direction(key) >= 0) continue;`,
+		from: `if (environment && (direction(key) >= 0 || resistors(key) >= 0)) continue;`,
+		to: `if ((direction(key) >= 0 || resistors(key) >= 0)) continue;`,
 		tests: ['tests/components.test.ts']
 	},
 	{
 		name: `an unknown voltage dir choice is refused`,
 		file: 'src/convert.ts',
-		from: `if (environment && direction(key) >= 0) continue;`,
-		to: `if (environment && key.name === 'voltage dir') continue;`,
+		from: `if (environment && (direction(key) >= 0 || resistors(key) >= 0)) continue;`,
+		to: `if (environment && (key.name === 'voltage dir' || resistors(key) >= 0)) continue;`,
 		tests: ['tests/components.test.ts']
 	},
 	{
 		name: `voltage dir turns only batteries`,
 		file: 'src/components.ts',
-		from: `invert !== (definition.kind === 'source' && fixBatteries)`,
-		to: `invert !== fixBatteries`,
+		from: `invert !== (definition.kind === 'source' && styles.fixBatteries)`,
+		to: `invert !== styles.fixBatteries`,
 		tests: ['tests/components.test.ts']
 	},
 	{
 		name: `voltage dir turns batteries`,
 		file: 'src/components.ts',
-		from: `invert !== (definition.kind === 'source' && fixBatteries)`,
+		from: `invert !== (definition.kind === 'source' && styles.fixBatteries)`,
 		to: `invert`,
 		tests: ['tests/components.test.ts']
 	},
@@ -894,10 +894,101 @@ const mutants = [
 		tests: ['tests/components.test.ts']
 	},
 	{
-		name: `every documented alias is a kind`,
+		name: `european resistor is a kind`,
 		file: 'src/components.ts',
-		from: `'american resistor', 'european resistor'`,
-		to: `'american resistor'`,
+		from: `[['european resistor'], IEC],`,
+		to: ``,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `american resistor is a kind`,
+		file: 'src/components.ts',
+		from: `[['american resistor'], { ...RESISTOR }],`,
+		to: ``,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `american resistor ignores the environment's style`,
+		file: 'src/components.ts',
+		from: `[['american resistor'], { ...RESISTOR }],`,
+		to: `[['american resistor'], RESISTOR],`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `the European resistor is IEC`,
+		file: 'src/components.ts',
+		from: `{ ...RESISTOR, standard: 'iec' }`,
+		to: `{ ...RESISTOR, standard: 'ansi' }`,
+		tests: ['tests/components.test.ts', 'tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: `european resistors draws R and resistor IEC`,
+		file: 'src/components.ts',
+		from: `definition === RESISTOR && styles.european ? IEC : definition`,
+		to: `definition`,
+		tests: ['tests/components.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: `european resistors draws only resistors IEC`,
+		file: 'src/components.ts',
+		from: `definition === RESISTOR && styles.european ? IEC : definition`,
+		to: `styles.european ? IEC : definition`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a definition's standard is its own, never the host's Object.prototype's`,
+		file: 'src/components.ts',
+		from: `canonical, variant, standard: undefined })`,
+		to: `canonical, variant })`,
+		tests: ['tests/host.test.ts']
+	},
+	{
+		name: `the environment's resistor style is read`,
+		file: 'src/convert.ts',
+		from: `european: last(resistors, 0) === 1`,
+		to: `european: false`,
+		tests: ['tests/components.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: `the last resistor style wins`,
+		file: 'src/convert.ts',
+		from: `european: last(resistors, 0) === 1`,
+		to: `european: keys.map(resistors).includes(1)`,
+		tests: ['tests/components.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: `with no resistor style, R is American`,
+		file: 'src/convert.ts',
+		from: `european: last(resistors, 0) === 1`,
+		to: `european: last(resistors, 1) === 1`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `american resistors is a style`,
+		file: 'src/convert.ts',
+		from: `const RESISTORS = ['american resistors', 'european resistors'];`,
+		to: `const RESISTORS = ['', 'european resistors'];`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a resistor style takes no value`,
+		file: 'src/convert.ts',
+		from: `key.value === undefined ? RESISTORS.indexOf(key.name) : -1`,
+		to: `RESISTORS.indexOf(key.name)`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `[european] points to [european resistors]`,
+		file: 'src/convert.ts',
+		from: `if (environment && key.name === 'european') diagnostics.add(`,
+		to: `if (false) diagnostics.add(`,
+		tests: ['tests/components.test.ts', 'tests/rejections.test.ts']
+	},
+	{
+		name: `the pointer to [european resistors] is only on the environment`,
+		file: 'src/convert.ts',
+		from: `if (environment && key.name === 'european') diagnostics.add(`,
+		to: `if (key.name === 'european') diagnostics.add(`,
 		tests: ['tests/components.test.ts']
 	},
 	{
@@ -1803,6 +1894,13 @@ const mutants = [
 		file: 'src/emitter.ts',
 		from: `label === undefined ? '' : \` "\${label}"\``,
 		to: `label === undefined ? '' : \` \${label}\``,
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "an IEC resistor says its standard",
+		file: "src/emitter.ts",
+		from: "if (standard !== undefined) opts.push(`standard=${standard}`);",
+		to: "",
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{

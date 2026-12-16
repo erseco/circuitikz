@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 
-import { fixesBatteries, segmentsOf } from '../src/convert.js';
+import { stylesOf, segmentsOf } from '../src/convert.js';
 import { resolveCoordinates } from '../src/coordinates.js';
 import { Diagnostics } from '../src/diagnostics.js';
 import { buildCircuit } from '../src/graph.js';
@@ -16,7 +16,7 @@ export function graphOf(source: string): { circuit: Circuit | undefined; diagnos
 	const d = new Diagnostics(false);
 	const tree = parse(scan(source, d), d);
 	expect(tree, source).toBeDefined();
-	const segments = segmentsOf(resolveCoordinates(tree!, d), source, fixesBatteries(tree!.keys), d);
+	const segments = segmentsOf(resolveCoordinates(tree!, d), source, stylesOf(tree!.keys), d);
 	expect(d.sorted(), source).toEqual([]);
 	return { circuit: buildCircuit(segments, tree!.span, d), diagnostics: d.sorted() };
 }

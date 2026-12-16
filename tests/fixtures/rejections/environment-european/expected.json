@@ -1,0 +1,10 @@
+[
+  {
+    "code": "unsupported",
+    "message": "Option european is not supported, as schemd has no European inductor; use [european resistors].",
+    "line": 1,
+    "column": 20,
+    "endColumn": 28,
+    "severity": "error"
+  }
+]

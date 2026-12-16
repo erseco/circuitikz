@@ -180,8 +180,11 @@ Whitespace and `%` comments MAY surround it. Any other text outside it is an `un
 whose message says to pass a single environment.
 
 **R-4.1.2** Environment options in `[...]`: presentation-only keys (R-5.4) give a warning, and
-`voltage dir` is honoured (R-4.4.3). Every other key is `unsupported`, `fixbatteries` among them: it
+`voltage dir` is honoured (R-4.4.3), and so are the bare styles `european resistors` and
+`american resistors` (R-4.4.1). Every other key is `unsupported`, `fixbatteries` among them: it
 is the name of CircuiTikZ's internal flag, and CircuiTikZ stops on it as a key ([#7](https://github.com/schemd/circuitikz/issues/7)).
+So is `european`, whose message points to `[european resistors]`: it also sets European inductors,
+which core cannot draw ([#43](https://github.com/schemd/circuitikz/issues/43)).
 
 **R-4.1.3** `%` starts a comment to the end of the line, except when it is escaped as `\%`. Comments
 never reach the output. A line that is empty or holds only blanks is a paragraph break, `\par`, as in
@@ -268,7 +271,8 @@ fixture pins it.
 
 | CircuiTikZ names | schemd | Terminal at the path's start → end | Milestone |
 | --- | --- | --- | --- |
-| `R`, `resistor`, `american resistor`, `european resistor` | `resistor` | `in` → `out` | M2 |
+| `R`, `resistor`, `american resistor` | `resistor` | `in` → `out` | M2 |
+| `european resistor`; `R` and `resistor` under `[european resistors]` | `resistor [standard=iec]` | `in` → `out` | 0.3.0 (#43) |
 | `C`, `capacitor` | `capacitor` | `in` → `out` | M2 |
 | `L`, `inductor`, `american inductor`, `cute inductor`, `european inductor` | `inductor` | `in` → `out` | M2 |
 | `battery1` | `source [type=battery]` | `positive` → `negative` (see R-4.4.3) | M2 |
@@ -282,8 +286,13 @@ fixture pins it.
 | `short` | a wire | — | M2 |
 | `node[ground]{}` right after a point (R-4.3.2) | `ground [style=earth label-pos=right]` | `in`, 0.84 units below the point (R-5.3.2) | M3 |
 
-A row maps a CircuiTikZ shape to the schemd part with the same terminals, not to its exact glyph:
-`european resistor` becomes core's resistor. So the arrow `ospst` and `cspst` draw, towards opening or
+A row maps a CircuiTikZ shape to the schemd part with the same terminals, not to its exact glyph.
+The European resistor is the one exception, because core draws its glyph: CircuiTikZ draws
+`european resistor` as its `generic` rectangle and `american resistor` as the zigzag, whatever the
+environment says, and `R` and `resistor` as the last of the environment's `european resistors` and
+`american resistors` styles chose, American with neither (`tex/pgfcircbipoles.tex`, lines 110-114 and
+880-882). Each IEC resistor says `standard=iec` on its own line and the fence is unchanged, so a mixed
+drawing stays right. `european inductor` stays core's coil: core has no IEC inductor (#43). So the arrow `ospst` and `cspst` draw, towards opening or
 towards closure, is not kept and gives no diagnostic. It shows how the switch is worked, not what it
 connects (R-1.2), and core's `switch [type=spst]` draws none. `ncs` draws `nos`'s lever, pivoted at the
 start of the path, resting on its contact; the push buttons are symmetric, so their terminals follow
@@ -689,6 +698,7 @@ in `scripts/check-bundle-size.mjs` saying what was added and how many bytes it m
 | M2 | 9 KiB | 9 KiB |
 | M3 | 10 KiB | 9 KiB |
 | M4 (0.1.0) | 10.5 KiB | 9.5 KiB |
+| 0.3.0 (#43) | 11 KiB | 10 KiB |
 
 ### 8.6 Packaging and runtime
 

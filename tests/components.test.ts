@@ -2,7 +2,7 @@ import { parseMathLabel } from '@schemd/core';
 import { describe, expect, it } from 'vitest';
 
 import { convertCircuitikz } from '../src/index.js';
-import { fixesBatteries, segmentsOf } from '../src/convert.js';
+import { stylesOf, segmentsOf } from '../src/convert.js';
 import { resolveCoordinates } from '../src/coordinates.js';
 import { Diagnostics } from '../src/diagnostics.js';
 import { labelOf } from '../src/labels.js';
@@ -20,7 +20,7 @@ const wrap = (keys: string, env = '') => `\\begin{circuitikz}${env}\n\\draw (0,0
 function specOf(keys: string, env = '', strict = false) {
 	const source = wrap(keys, env), d = new Diagnostics(strict);
 	const tree = parse(scan(source, d), d)!;
-	const [segment] = segmentsOf(resolveCoordinates(tree, d), source, fixesBatteries(tree.keys), d);
+	const [segment] = segmentsOf(resolveCoordinates(tree, d), source, stylesOf(tree.keys), d);
 	return { spec: segment!.spec, diagnostics: d.sorted() };
 }
 const messages = (keys: string) => specOf(keys).diagnostics.map((d) => d.message);
@@ -285,6 +285,77 @@ describe('voltage dir on the environment (R-4.1.2, R-4.4.3)', () => {
 	it('reports a refused voltage dir once, wherever it is in the list', () => {
 		expect(refused('\\begin{circuitikz}[voltage dir=RP,voltage dir=rp]\n\\draw (0,0) to[battery1] (2,0) to[R] (4,0);\n\\end{circuitikz}'))
 			.toEqual([['unsupported', unsupported('Option voltage dir'), 1, 35, 46]]);
+	});
+});
+
+describe('european and american resistors (R-4.1.2, R-4.4.1)', () => {
+	/** The resistor's line in the document converted from one to[...] under one environment option list. */
+	const resistor = (keys: string, env = '') => {
+		const result = convertCircuitikz(wrap(keys, env));
+		expect(result.diagnostics.filter((d) => d.severity === 'error'), `${env} ${keys}`).toEqual([]);
+		return result.source!.split('\n')[0];
+	};
+	const refused = (source: string) => convertCircuitikz(source).diagnostics.map((d) => [d.code, d.message, d.line, d.column, d.endColumn]);
+
+	// tectonic: R and resistor draw what the last of the two styles set, american with neither; the explicit names
+	// always draw their own shape (pgfcircbipoles.tex lines 113-114 and 881-882, pgfcirc.defines.tex line 1185).
+	const ENVS: [string, boolean][] = [
+		['', false], ['[european resistors]', true], ['[american resistors]', false],
+		['[european resistors,american resistors]', false], ['[american resistors,european resistors]', true],
+		['[european resistors,european resistors]', true], ['[american resistors,american resistors]', false],
+		['[thick,european resistors]', true], ['[european resistors,]', true], ['[european  resistors]', true],
+		['[european resistors,thin,american resistors]', false], ['[american resistors,voltage dir=RP,european resistors]', true]
+	];
+	it.each(ENVS.flatMap(([env, european]) => [
+		['R', env, european], ['resistor', env, european], ['european resistor', env, true], ['american resistor', env, false]
+	] as [string, string, boolean][]))('to[%s] under %j is IEC: %s', (keys, env, iec) => {
+		expect(resistor(keys, env)).toBe(`resistor:R1 at (180, 80) #amber${iec ? ' [standard=iec]' : ''}`);
+		// invert swaps the terminals, not the standard.
+		const inverted = resistor(`${keys},invert`, env);
+		expect(inverted).toBe(`resistor:R1 at (180, 80) #amber [${iec ? 'standard=iec ' : ''}orientation=left]`);
+	});
+
+	it.each(['C', 'L', 'european inductor', 'battery1', 'D', 'nos'])('leaves to[%s] as it is under [european resistors]', (keys) => {
+		const plain = convertCircuitikz(wrap(keys));
+		expect(convertCircuitikz(wrap(keys, '[european resistors]'))).toEqual(plain);
+		expect(plain.source).not.toContain('standard');
+	});
+
+	it('keeps no style from one conversion to the next', () => {
+		expect(resistor('R', '[european resistors]')).toContain('standard=iec');
+		expect(resistor('R')).toBe('resistor:R1 at (180, 80) #amber');
+	});
+
+	it('maps the IEC resistor to its own line, with its label', () => {
+		const result = convertCircuitikz('\\begin{circuitikz}[european resistors]\n\n\\draw (0,0)\n  to[R=$R_1$] (2,0);\n\\end{circuitikz}');
+		expect(result.source!.split('\n')[0]).toBe('resistor:R1 "R_1" at (180, 80) #amber [standard=iec]');
+		expect(result.sourceMap[0]).toEqual({ schemdLine: 1, line: 4, column: 3, endColumn: 14 });
+	});
+
+	// [european] also sets inductors, which core 1.8 cannot draw IEC (R-4.1.2).
+	it('refuses [european], pointing to [european resistors]', () => {
+		expect(refused('\\begin{circuitikz}[european]\n\\draw (0,0) to[R] (2,0);\n\\end{circuitikz}')).toEqual([['unsupported',
+			'Option european is not supported, as schemd has no European inductor; use [european resistors].', 1, 20, 28]]);
+	});
+
+	// CircuiTikZ ignores a value on these styles, and stops on any other spelling; the subset takes the bare key.
+	it.each([['european resistors=x', 'european resistors', 38], ['american resistors={}', 'american resistors', 38], ['European resistors', 'European resistors', 38],
+		['european resistor', 'european resistor', 37], ['american', 'american', 28], ['european inductors', 'european inductors', 38]])(
+		'refuses [%s] at the key', (key, name, end) => {
+			expect(refused(`\\begin{circuitikz}[${key}]\n\\draw (0,0) to[R] (2,0);\n\\end{circuitikz}`)).toEqual([['unsupported', unsupported(`Option ${name}`), 1, 20, end]]);
+		});
+
+	it('takes the styles only on the environment', () => {
+		expect(refused('\\begin{circuitikz}\n\\draw[european resistors] (0,0) to[R] (2,0);\n\\end{circuitikz}'))
+			.toEqual([['unsupported', unsupported('Option european resistors'), 2, 7, 25]]);
+		expect(refused('\\begin{circuitikz}\n\\draw (0,0) to[R,european resistors] (2,0);\n\\end{circuitikz}'))
+			.toEqual([['unsupported', unsupported('Option european resistors'), 2, 18, 36]]);
+	});
+
+	// [european resistors] holds only on the environment, so off it the message points nowhere.
+	it('refuses european on a \\draw as any other key', () => {
+		expect(refused('\\begin{circuitikz}\n\\draw[european] (0,0) to[R] (2,0);\n\\end{circuitikz}'))
+			.toEqual([['unsupported', unsupported('Option european'), 2, 7, 15]]);
 	});
 });
 
