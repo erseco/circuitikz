@@ -77,7 +77,9 @@ export const DEFINITIONS: readonly (readonly [readonly string[], Definition])[] 
 	[['ammeter'], AMMETER],
 	[['voltmeter'], VOLTMETER],
 	[['rmeter'], RMETER],
-	[['short'], def('wire', '', '', '', '', '', '')]
+	[['short'], def('wire', '', '', '', '', '', '')],
+	// CircuiTikZ draws nothing between the two points of an open (pgfcircbipoles.tex, shape open), so neither does the converter.
+	[['open'], def('open', '', '', '', '', '', '')]
 ];
 
 const BY_NAME = new Map<string, Definition>();
@@ -86,8 +88,10 @@ for (const [names, definition] of DEFINITIONS) for (const name of names) BY_NAME
 const BARE_PRESENTATION = new Set('mirror thick thin dashed -* *- *-* -o o- o-o'.split(' '));
 const LABEL_SIDES: Readonly<Record<string, LabelSide | null>> = { l: null, 'l^': 'ccw', l_: 'cw', a: 'cw', 'a^': 'ccw', a_: 'cw' };
 
-/** `node[ground]{}` (R-4.4.1): core's ground has one port, in, which hangs below the point (R-5.3.2). */
-export const GROUND: PartSpec = { ...def('ground', 'G', 'slate', '', 'in', 'in', 'in'), label: undefined, labelSide: undefined, inverted: false };
+/** `node[ground]{}`, `node[sground]{}` and `node[cground]{}` (R-4.4.1), drawn as core's ground styles: its one port, in, hangs
+ * below the point (R-5.3.2). All three hang from the same anchor (pgfcircmonopoles.tex lines 62-83). */
+const groundOf = (style: string): PartSpec => ({ ...def('ground', 'G', 'slate', style, 'in', 'in', 'in'), label: undefined, labelSide: undefined, inverted: false });
+export const GROUNDS: Readonly<Record<string, PartSpec>> = { ground: groundOf('earth'), sground: groundOf('signal'), cground: groundOf('chassis') };
 
 /** Only explicitly enumerated presentation keys are ignored. */
 export function presentationKey(key: Key, diagnostics: Diagnostics): boolean {
@@ -128,6 +132,6 @@ export function partOf(keys: readonly Key[], source: string, styles: Styles, spa
 		definition = METERS[text ?? ''];
 		if (definition === undefined) { unsupported(diagnostics, 'rmeter without t=A or t=V', span); return undefined; }
 	}
-	if (definition.kind === 'wire' && (labelled || invert)) unsupported(diagnostics, 'Labels or invert on short wires', span);
+	if ((definition.kind === 'wire' || definition.kind === 'open') && (labelled || invert)) unsupported(diagnostics, `Labels or invert on ${definition.kind === 'wire' ? 'short wires' : 'open'}`, span);
 	return { ...(definition === RESISTOR && styles.european ? IEC : definition), label, labelSide, inverted: invert !== (definition.kind === 'source' && styles.fixBatteries) };
 }

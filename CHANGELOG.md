@@ -20,6 +20,9 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
   eXeLearning's AI prompt asks for, becomes the same meters; any other `t` is refused. eXeLearning's
   prompt example (`to[battery1] … to[lamp] … to[switch]`) now converts; it is a conformance case, with
   three more that put every new name in a circuit and invert each one.
+- `open`, which draws nothing, so the parts on either side stay apart; a label or `invert` on it is
+  refused. `node[sground]{}` and `node[cground]{}` become core's `signal` and `chassis` grounds,
+  hung as `node[ground]{}` is; the other ground shapes stay unsupported. One conformance case.
 
 ### Fixed
 

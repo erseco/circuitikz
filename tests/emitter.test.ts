@@ -300,6 +300,11 @@ describe('grounds, hung below their point (R-5.3.2)', () => {
 			['resistor:R1 at (80, 180) #amber [orientation=down]', 'ground:G1 at (80, 406) #slate [style=earth label-pos=right]', '', 'R1.out -> G1.in #amber [ortho]', '']],
 		['at the end of a horizontal resistor', '\\draw (0,0) to[R] (2,0) node[ground]{};',
 			['resistor:R1 at (180, 80) #amber', 'ground:G1 at (280, 206) #slate [style=earth label-pos=right]', '', 'R1.out -> G1.in #amber [ortho]', '']],
+		// sground and cground hang from the same anchor as ground (pgfcircmonopoles.tex lines 62-83, 148 and 202).
+		['drawn as sground, core\'s signal ground', '\\draw (0,0) to[R] (2,0) node[sground]{};',
+			['resistor:R1 at (180, 80) #amber', 'ground:G1 at (280, 206) #slate [style=signal label-pos=right]', '', 'R1.out -> G1.in #amber [ortho]', '']],
+		['drawn as cground, core\'s chassis ground', '\\draw (0,0) to[R] (2,0) node[cground]{};',
+			['resistor:R1 at (180, 80) #amber', 'ground:G1 at (280, 206) #slate [style=chassis label-pos=right]', '', 'R1.out -> G1.in #amber [ortho]', '']],
 		['where two components meet', '\\draw (0,0) to[R] (2,0) node[ground]{} to[C] (4,0);',
 			['resistor:R1 at (180, 80) #amber', 'ground:G1 at (280, 206) #slate [style=earth label-pos=right]', 'capacitor:C1 at (380, 80) #cyan', 'junction:J1 at (280, 80) #slate', '',
 				'R1.out -> J1.node #amber [ortho]', 'J1.node -> G1.in #slate [ortho]', 'J1.node -> C1.in #slate [ortho]', '']],
@@ -316,7 +321,7 @@ describe('grounds, hung below their point (R-5.3.2)', () => {
 		const document = compiled(body);
 		const ground = document.components.find((c) => c.kind === 'ground')!;
 		const { at } = scale([...body.matchAll(/\((-?[\d.]+),(-?[\d.]+)\)/g)].map((m) => [Number(m[1]), Number(m[2])] as const));
-		const point = at([...body.matchAll(/\((-?[\d.]+),(-?[\d.]+)\) node\[ground\]/g)].map((m) => [Number(m[1]), Number(m[2])] as const)[0]!);
+		const point = at([...body.matchAll(/\((-?[\d.]+),(-?[\d.]+)\) node\[[sc]?ground\]/g)].map((m) => [Number(m[1]), Number(m[2])] as const)[0]!);
 		expect(resolvePortPoint(ground, 'in')).toEqual({ x: point.x, y: point.y + 84 });
 		expect([ground.x, ground.y]).toEqual([point.x, point.y + 126]);
 	});

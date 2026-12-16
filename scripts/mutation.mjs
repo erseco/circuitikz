@@ -791,8 +791,36 @@ const mutants = [
 	{
 		name: `short takes no label or invert`,
 		file: 'src/components.ts',
-		from: `if (definition.kind === 'wire' && (labelled || invert))`,
-		to: `if (false)`,
+		from: `if ((definition.kind === 'wire' || definition.kind === 'open') && (labelled || invert))`,
+		to: `if (definition.kind === 'open' && (labelled || invert))`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `open takes no label or invert`,
+		file: 'src/components.ts',
+		from: `if ((definition.kind === 'wire' || definition.kind === 'open') && (labelled || invert))`,
+		to: `if (definition.kind === 'wire' && (labelled || invert))`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `the refusal names open on an open`,
+		file: 'src/components.ts',
+		from: `definition.kind === 'wire' ? 'short wires' : 'open'`,
+		to: `'short wires'`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `open is a kind`,
+		file: 'src/components.ts',
+		from: `[['open'], def('open', '', '', '', '', '', '')]`,
+		to: `[['opened'], def('open', '', '', '', '', '', '')]`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an open leaves no segment`,
+		file: 'src/convert.ts',
+		from: `if (spec?.kind === 'open') continue;`,
+		to: ``,
 		tests: ['tests/components.test.ts']
 	},
 	{
@@ -2452,14 +2480,35 @@ const mutants = [
 	{
 		name: "a second ground is an option too many",
 		file: 'src/parser.ts',
-		from: "index > 0 || key.name !== 'ground'",
-		to: "key.name !== 'ground'",
+		from: "index > 0 || !Object.hasOwn(GROUNDS, key.name)",
+		to: "!Object.hasOwn(GROUNDS, key.name)",
 		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "only a ground's own shapes are grounds, not names every object inherits",
+		file: 'src/parser.ts',
+		from: "!Object.hasOwn(GROUNDS, key.name) ||",
+		to: "!(key.name in GROUNDS) ||",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a ground remembers its shape",
+		file: 'src/parser.ts',
+		from: "shape: keys[0]!.name, span: node",
+		to: "shape: 'ground', span: node",
+		tests: ['tests/frontend.test.ts', 'tests/emitter.test.ts']
+	},
+	{
+		name: "the shape reaches the converter",
+		file: 'src/coordinates.ts',
+		from: "span: element.span, shape: element.shape });",
+		to: "span: element.span, shape: 'ground' });",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
 		name: "any other option makes a node no ground",
 		file: 'src/parser.ts',
-		from: "key.name !== 'ground' || key.value",
+		from: "!Object.hasOwn(GROUNDS, key.name) || key.value",
 		to: "key.value",
 		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
 	},
@@ -2529,7 +2578,7 @@ const mutants = [
 	{
 		name: "node[ground]{} is a ground part",
 		file: 'src/convert.ts',
-		from: "segment.operation === 'ground' ? GROUND : undefined",
+		from: "segment.operation === 'ground' ? GROUNDS[segment.shape!] : undefined",
 		to: "undefined",
 		tests: ['tests/graph.test.ts', 'tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
@@ -2569,10 +2618,38 @@ const mutants = [
 		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
 	},
 	{
+		name: "ground is core's earth ground",
+		file: "src/components.ts",
+		from: "ground: groundOf('earth')",
+		to: "ground: groundOf('signal')",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "sground is core's signal ground",
+		file: "src/components.ts",
+		from: "sground: groundOf('signal')",
+		to: "sground: groundOf('earth')",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "cground is core's chassis ground",
+		file: "src/components.ts",
+		from: "cground: groundOf('chassis')",
+		to: "cground: groundOf('earth')",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground draws the style of its shape",
+		file: 'src/emitter.ts',
+		from: "[style=${variant} label-pos=right]`",
+		to: "[style=earth label-pos=right]`",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
 		name: "a ground is drawn slate",
 		file: "src/components.ts",
-		from: "def('ground', 'G', 'slate', '', 'in', 'in', 'in')",
-		to: "def('ground', 'G', 'amber', '', 'in', 'in', 'in')",
+		from: "def('ground', 'G', 'slate', style, 'in', 'in', 'in')",
+		to: "def('ground', 'G', 'amber', style, 'in', 'in', 'in')",
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
@@ -2585,8 +2662,8 @@ const mutants = [
 	{
 		name: "a ground is earth, its designator right of its wire",
 		file: 'src/emitter.ts',
-		from: "[style=earth label-pos=right]`",
-		to: "[style=earth]`",
+		from: "[style=${variant} label-pos=right]`",
+		to: "[style=${variant}]`",
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{

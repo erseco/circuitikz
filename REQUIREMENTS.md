@@ -240,15 +240,16 @@ point, and the corner is a point of the path graph (R-5.1). Every other operatio
 `circle`, `arc`, `grid`, `node`, `pic`, `edge`, `to` without `[...]`) is `unsupported`, with one
 exception, below.
 
-`node[ground]{}` right after a point of a `\draw` path puts a ground at that point (R-4.4.1). It
+`node[ground]{}`, `node[sground]{}` or `node[cground]{}` right after a point of a `\draw` path puts a
+ground of that shape at that point (R-4.4.1). It
 leaves the current point where it was, so the path goes on: `to[R] (2,0) node[ground]{} to[C] (4,0)`.
 Any point will do, `cycle`, a named coordinate and `coordinate (name)` included, and so will another
 ground. A ground counts against the components ceiling (R-2.5.3). Every other node is refused at the
 token that makes it one, with a message that shows the form above (#34):
 - a node with no options, or placed with `at`: `unsupported`, at `node`;
 - a node name, before or after the options: `unsupported`, at its `(`;
-- any option but one bare `ground`: another ground shape, `ground=…`, a second `ground`, any other
-  key. `unsupported`, at that option;
+- any option but one bare `ground`, `sground` or `cground`: another ground shape, `ground=…`, a second
+  shape, any other key. `unsupported`, at that option;
 - text between the braces: `unsupported`, at its first token;
 - no braces: a `syntax` error where `{` was expected.
 
@@ -289,7 +290,9 @@ fixture pins it.
 | `voltmeter` | `meter [type=voltmeter]` | `in` → `out` | 0.3.0 |
 | `rmeter` with `t=A` or `t=V` | `meter [type=ammeter]` or `meter [type=voltmeter]` | `in` → `out` | 0.3.0 |
 | `short` | a wire | — | M2 |
+| `open` | nothing | — | 0.3.0 |
 | `node[ground]{}` right after a point (R-4.3.2) | `ground [style=earth label-pos=right]` | `in`, 0.84 units below the point (R-5.3.2) | M3 |
+| `node[sground]{}`, `node[cground]{}` right after a point (R-4.3.2) | `ground [style=signal label-pos=right]`, `ground [style=chassis label-pos=right]` | as `node[ground]{}` | 0.3.0 |
 
 A row maps a CircuiTikZ shape to the schemd part with the same terminals, not to its exact glyph.
 The European resistor is the one exception, because core draws its glyph: CircuiTikZ draws
@@ -306,8 +309,16 @@ either type would draw the opposite of what the TeX shows (#42). So are `oncs`, 
 
 CircuiTikZ anchors `ground` at the top of its stem, `north` at the origin, and draws the stem and
 three bars below the point (`tex/pgfcircmonopoles.tex`, shape ground). Core's `earth` style draws the
-same three bars; its default, `signal`, is a triangle. The other ground shapes, `rground`, `sground`,
-`tground`, `nground`, `pground`, `cground` and `eground`, are `unsupported` (R-4.3.2).
+same three bars; its default, `signal`, is a triangle. Every ground shape hangs from that same anchor
+(lines 62-83), so `sground`, the triangle, is core's `signal` and `cground`, the rake, its `chassis`,
+both placed as `ground` is. `rground` (one bar), `tground`, `nground`, `pground` and `eground` draw
+symbols core has none of, and are `unsupported` (R-4.3.2).
+
+`open` draws nothing between its two points (`tex/pgfcircbipoles.tex`, shape open), so it adds no part
+and no wire, and the parts on either side stay apart; eXeLearning's AI prompt lists it. A label or
+`invert` on it is `unsupported`, as on `short`, since nothing would show it; its usual `v=` waits for
+annotations (#59). A wire that leads only to an `open` ends unconnected and is refused (R-5.1.6) until
+external terminals are settled (#53).
 
 `lamp`, `bulb`, `fuse`, `ammeter` and `voltmeter` draw symmetric shapes (`tex/pgfcircbipoles.tex`, shapes
 ammeter, voltmeter, fuse, lamp and bulb), so their terminals follow the path like a resistor's. Core draws
@@ -319,7 +330,7 @@ does not draw. `rmeter` is CircuiTikZ's generic round meter, symmetric, drawing 
 `rmeter, t=V`. Only those two texts name a meter core draws, so `rmeter` with any other `t`, or none, is
 `unsupported`, and so is `t` on any other part. `rmeterwa`, the same meter with an arrow, stays out.
 
-Every other name, including `open`, `V`, `I`, `vsource`, `isource`, sources with a voltage
+Every other name, including `V`, `I`, `vsource`, `isource`, sources with a voltage
 direction, transistors and op-amps, is `unsupported`. A future milestone that adds a source MUST
 first settle CircuiTikZ's voltage-direction conventions (`voltage dir`, `EFvoltages`,
 `RPvoltages`) in a design issue.

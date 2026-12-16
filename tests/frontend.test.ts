@@ -451,6 +451,12 @@ describe('node[ground]{} at a point of a path (R-4.3.2)', () => {
 		expect(grounds(body)).toEqual([[at, at, columns]]);
 	});
 
+	it.each(['ground', 'sground', 'cground'])('reads node[%s]{} as a ground of that shape', (shape) => {
+		const result = read(wrap(`\\draw (0,0) -- (1,0) node[${shape}]{};`));
+		expect(result.diagnostics).toEqual([]);
+		expect(result.tree?.statements[0]).toMatchObject({ elements: [{ kind: 'move' }, { kind: 'segment' }, { kind: 'ground', shape }] });
+	});
+
 	it('reads two grounds at one point, which the graph then joins with a junction', () => {
 		expect(grounds('\\draw (0,0) -- (1,0) node[ground]{} node[ground]{};')).toEqual([
 			[{ x: 100, y: 0 }, { x: 100, y: 0 }, '22-26'], [{ x: 100, y: 0 }, { x: 100, y: 0 }, '37-41']
@@ -466,6 +472,9 @@ describe('node[ground]{} at a point of a path (R-4.3.2)', () => {
 		['a node name before the options', '\\draw (0,0) node (g) [ground] {};', 'unsupported', NOT('Node name'), 18, 19],
 		['a node name after the options', '\\draw (0,0) node[ground] (g) {};', 'unsupported', NOT('Node name'), 26, 27],
 		['another ground shape', '\\draw (0,0) node[rground]{};', 'unsupported', NOT('Node option rground'), 18, 25],
+		['a ground shape core cannot draw', '\\draw (0,0) node[tground]{};', 'unsupported', NOT('Node option tground'), 18, 25],
+		['a name every object inherits', '\\draw (0,0) node[constructor]{};', 'unsupported', NOT('Node option constructor'), 18, 29],
+		['two ground shapes', '\\draw (0,0) node[sground, cground]{};', 'unsupported', NOT('Node option cground'), 27, 34],
 		['a key beside ground', '\\draw (0,0) node[ground, red]{};', 'unsupported', NOT('Node option red'), 26, 29],
 		['a key before ground', '\\draw (0,0) node[scale=2, ground]{};', 'unsupported', NOT('Node option scale'), 18, 23],
 		['ground written twice', '\\draw (0,0) node[ground, ground]{};', 'unsupported', NOT('Node option ground'), 26, 32],

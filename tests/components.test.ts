@@ -101,7 +101,7 @@ describe('component kinds (R-4.4.1)', () => {
 	});
 
 	// Every other diode CircuiTikZ draws stays out, its long name and its filled, empty or stroked short one alike (R-4.4.1).
-	it.each([['V'], ['I'], ['r'], ['Resistor'], ['generic'], ['open'],
+	it.each([['V'], ['I'], ['r'], ['Resistor'], ['generic'],
 		['d'], ['Diode'], ['zd'], ['ZD'], ['LED'], ['led'], ['Zener diode'], ['stroke diode'], ['empty Zener diode'], ['full led'],
 		['D*'], ['Do'], ['D-'], ['zD*'], ['zDo'], ['leD*'], ['leDo'], ['zzD'], ['sD'], ['tD'], ['pD'], ['lasD'], ['VC'], ['tvsD'], ['shD'], ['biD'],
 		['Schottky diode'], ['photodiode'], ['varcap'], ['Ty'], ['Tr'],
@@ -111,7 +111,7 @@ describe('component kinds (R-4.4.1)', () => {
 		// opposite of what they are, so they stay out (#42); pushbutton and ncpushbutton are shapes, not keys (tectonic).
 		['NCS'], ['Push button'], ['pushbutton'], ['ncpushbutton'], ['nopbc'], ['ncpbo'], ['normally open push button closed'], ['normally closed push button open'], ['NOS'], ['Nos'], ['OSPST'], ['CSPST'], ['SPST'], ['Switch'], ['Closing switch'], ['closingswitch'], ['normal open'], ['switches'],
 		['onos'], ['cnos'], ['oncs'], ['cncs'], ['spdt'], ['toggle switch'], ['ncib'], ['noib'], ['cute open switch'], ['cosw'], ['ccsw'], ['nos*'], ['ospst-'],
-		// Sources wait for a design issue on voltage direction (R-4.4.1). afuse marks one end, which core's fuse cannot;
+		// Sources come in their own change (#47). afuse marks one end, which core's fuse cannot;
 		// core has no ohmmeter, oscilloscope, probe or meter with an arrow (rmeterwa); names match exactly.
 		['vsource'], ['isource'], ['sV'], ['sI'], ['dcvsource'], ['voltage source'], ['current source'],
 		['afuse'], ['asymmetric fuse'], ['ohmmeter'], ['rmeterwa'], ['oscope'], ['iloop'], ['qvprobe'],
@@ -413,6 +413,26 @@ describe('short (R-4.4.1)', () => {
 
 	it.each(['short=x', 'short,l=x', 'short,invert', 'short,a=x'])('refuses a label or invert on %s', (keys) => {
 		expect(messages(keys)).toContain(unsupported('Labels or invert on short wires'));
+	});
+});
+
+// CircuiTikZ's open draws nothing between its two points (pgfcircbipoles.tex, shape open); eXeLearning's AI prompt lists it.
+describe('open (R-4.4.1)', () => {
+	it('leaves neither a part nor a wire', () => {
+		const source = wrap('open'), d = new Diagnostics(false);
+		const tree = parse(scan(source, d), d)!;
+		expect(segmentsOf(resolveCoordinates(tree, d), source, stylesOf(tree.keys), d)).toEqual([]);
+		expect(d.sorted()).toEqual([]);
+	});
+
+	it.each(['open=x', 'open,l=x', 'open,invert', 'open,a=x'])('refuses a label or invert on %s, which nothing would show', (keys) => {
+		expect(convertCircuitikz(wrap(keys)).diagnostics.map((d) => d.message)).toContain(unsupported('Labels or invert on open'));
+	});
+
+	it('connects nothing: the parts on either side of it stay apart', () => {
+		expect(convertCircuitikz(wrap('R', '').replace('to[R] (2,0);', 'to[R] (2,0) to[open] (2,2) to[C] (0,2);')).source).toBe(
+			'resistor:R1 at (180, 280) #amber\ncapacitor:C1 at (180, 80) #cyan [orientation=left]\n'
+		);
 	});
 });
 

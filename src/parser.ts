@@ -3,6 +3,7 @@ import { coordinate, isName } from './coordinates.js';
 import { Diagnostics, environment, limit, node as refuseNode, syntax, unsupported } from './diagnostics.js';
 import { textOf, through } from './lexer.js';
 import { LIMITS } from './limits.js';
+import { GROUNDS } from './components.js';
 
 /** Receives each environment or draw option list as soon as it is read, so a statement or document
  * that fails later still has its options checked (R-3.4). */
@@ -117,7 +118,7 @@ export function parse(tokens: readonly Token[], diagnostics: Diagnostics, checkO
 		components += 1; return true;
 	};
 
-	/** `node[ground]{}`, a ground at the current point (R-4.3.2). */
+	/** `node[ground]{}` and the other shapes in GROUNDS, a ground at the current point (R-4.3.2). */
 	const ground = (): PathElement | undefined => {
 		const node = take();
 		const named = (): boolean => at('(') ? (refuseNode(diagnostics, 'Node name', tok()), true) : false;
@@ -125,14 +126,14 @@ export function parse(tokens: readonly Token[], diagnostics: Diagnostics, checkO
 		const keys = at('[') ? options() : [];
 		if (keys === undefined) return undefined;
 		if (keys.length === 0 || at('at')) { refuseNode(diagnostics, 'node', node); return undefined; }
-		const extra = keys.find((key, index) => index > 0 || key.name !== 'ground' || key.value !== undefined);
+		const extra = keys.find((key, index) => index > 0 || !Object.hasOwn(GROUNDS, key.name) || key.value !== undefined);
 		if (extra !== undefined) { refuseNode(diagnostics, `Node option ${extra.name}`, extra.span); return undefined; }
 		if (named() || !expect('{')) return undefined;
 		if (!at('}') && !at('\\par') && !boundary() && !(statementStart() && !closes(cursor))) {
 			refuseNode(diagnostics, 'Node text', tok()); cursor -= 1; return undefined;
 		}
 		if (!expect('}')) { cursor -= 1; return undefined; }
-		return countComponent(node) ? { kind: 'ground', span: node } : undefined;
+		return countComponent(node) ? { kind: 'ground', shape: keys[0]!.name, span: node } : undefined;
 	};
 
 	const finish = (): boolean => {
