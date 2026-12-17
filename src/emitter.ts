@@ -31,7 +31,7 @@ export function emit(circuit: Circuit, title: string, labels: SchematicLabelMode
 		const x = Math.floor(((a.x - minX) + (b.x - minX)) / 2) + MARGIN;
 		const y = Math.floor(((maxY - a.y) + (maxY - b.y)) / 2) + MARGIN;
 		const { kind, label, labelSide, color, variant, standard, canonical } = part.spec;
-		if (kind === 'ground') { add(`ground:${part.id} at (${x}, ${y + GROUND}) #${color} [style=earth label-pos=right]`, part.span); continue; }
+		if (kind === 'ground') { add(`ground:${part.id} at (${x}, ${y + GROUND}) #${color} [style=${variant} label-pos=right]`, part.span); continue; }
 		// TikZ's y grows upward and schemd's downward: a part drawn toward smaller y points down the page.
 		// Core draws a part from its canonical port to its other one, so a part that starts at the other is turned round.
 		const dx = b.x - a.x, dy = b.y - a.y;

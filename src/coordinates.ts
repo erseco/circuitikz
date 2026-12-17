@@ -107,7 +107,7 @@ export function resolveCoordinates(tree: SyntaxTree, diagnostics: Diagnostics): 
 				continue;
 			}
 			if (element.kind === 'ground') {
-				if (current !== undefined) segments.push({ fromSpan: currentSpan, toSpan: currentSpan, from: current, to: current, operation: 'ground', keys: [], span: element.span });
+				if (current !== undefined) segments.push({ fromSpan: currentSpan, toSpan: currentSpan, from: current, to: current, operation: 'ground', keys: [], span: element.span, shape: element.shape });
 				continue;
 			}
 			// TikZ closes `cycle` to the start of the current subpath, i.e. the last move-to.

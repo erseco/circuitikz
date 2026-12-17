@@ -1,0 +1,19 @@
+{
+  "origin": "eXeLearning public/app/common/common_edition.js line 1135 (commit 8aee1ef): the AI prompt asks for rmeter with t=A for an ammeter and t=V for a voltmeter; CircuiTikZ 1.8.7 (be9cedb) tex/pgfcircbipoles.tex lines 6892-6922: shape rmeter, a symmetric round meter drawing bipoles/twoport/text upright, line 7292: rmeter draws it; tex/pgfcirc.defines.tex line 951: t sets that text; REQUIREMENTS.md R-4.4.1, R-4.4.2",
+  "fence": "schemd bounds=\"auto\" title=\"Converted CircuiTikZ circuit\"",
+  "note": "Meters as eXeLearning's AI prompt writes them: rmeter with t=A becomes an ammeter and rmeter with t=V a voltmeter, labelled and inverted, so its in is at the end of the path. Any other t, or none, is refused; t on any other part too.",
+  "connectivity": [
+    [
+      "B1.negative",
+      "P1.in"
+    ],
+    [
+      "B1.positive",
+      "P2.in"
+    ],
+    [
+      "P1.out",
+      "P2.out"
+    ]
+  ]
+}

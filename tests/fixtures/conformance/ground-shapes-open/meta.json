@@ -1,0 +1,12 @@
+{
+  "origin": "CircuiTikZ 1.8.7 (be9cedb) tex/pgfcircmonopoles.tex lines 62-83: every ground shape hangs from the same north anchor, lines 148 and 202: sground and cground; tex/pgfcircbipoles.tex, shape open: nothing is drawn between its points; eXeLearning public/app/common/common_edition.js lines 1131-1135 (commit 8aee1ef): the AI prompt lists open; REQUIREMENTS.md R-4.3.2, R-4.4.1",
+  "fence": "schemd bounds=\"auto\" title=\"Converted CircuiTikZ circuit\"",
+  "note": "sground becomes core's signal ground and cground its chassis ground, hung as ground is. The open between R1 and C1 connects nothing, so R1.out and C1.in stay unconnected terminals.",
+  "connectivity": [
+    ["B1.negative", "R1.in"],
+    ["B1.positive", "G1.in"],
+    ["C1.out", "G2.in"],
+    ["C1.in"],
+    ["R1.out"]
+  ]
+}

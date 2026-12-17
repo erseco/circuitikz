@@ -37,7 +37,7 @@ describe('the conformance corpus, read back from the graph', () => {
 	const cases = [...inputs.keys()].sort();
 
 	it('finds every case', () => {
-		expect(cases).toEqual(['batteries-in-series', 'battery-two-cells', 'battery-voltage-dir-ef', 'battery-voltage-dir-noold-invert', 'battery-voltage-dir-old', 'battery-voltage-dir-rp', 'battery2-voltage-dir-ef', 'coordinate-forms', 'cycle-return', 'diode-four-directions', 'diode-invert', 'divider-junctions', 'ground-branch', 'ground-continued-path', 'ground-end-horizontal', 'ground-end-vertical', 'ground-middle', 'ground-separate-nets', 'ground-shortest-parts', 'half-unit-midpoints', 'invert-other-names', 'led-resistor', 'resistor-styles-american-last', 'resistor-styles-european-last', 'ring-four-directions', 'series-battery', 'switch-closed-push-buttons', 'switch-closed-push-buttons-invert', 'switch-closing-four-directions', 'switch-four-directions', 'switch-invert', 'switch-long-names', 'switch-rc-charge', 'zener-regulator']);
+		expect(cases).toEqual(['batteries-in-series', 'battery-two-cells', 'battery-voltage-dir-ef', 'battery-voltage-dir-noold-invert', 'battery-voltage-dir-old', 'battery-voltage-dir-rp', 'battery2-voltage-dir-ef', 'coordinate-forms', 'cycle-return', 'diode-four-directions', 'diode-invert', 'divider-junctions', 'exe-battery-lamp', 'exe-rmeter', 'ground-branch', 'ground-continued-path', 'ground-end-horizontal', 'ground-end-vertical', 'ground-middle', 'ground-separate-nets', 'ground-shapes-open', 'ground-shortest-parts', 'half-unit-midpoints', 'invert-other-names', 'lamp-fuse-meters', 'lamp-fuse-meters-invert', 'led-resistor', 'resistor-styles-american-last', 'resistor-styles-european-last', 'ring-four-directions', 'series-battery', 'switch-closed-push-buttons', 'switch-closed-push-buttons-invert', 'switch-closing-four-directions', 'switch-four-directions', 'switch-invert', 'switch-long-names', 'switch-rc-charge', 'zener-regulator']);
 	});
 
 	describe.each(cases)('%s', (name) => {
@@ -53,7 +53,7 @@ describe('the conformance corpus, read back from the graph', () => {
 		});
 
 		it('numbers the parts and junctions the document declares, in order', () => {
-			const kinds = { source: 'source', resistor: 'resistor', capacitor: 'capacitor', inductor: 'inductor', diode: 'diode', switch: 'switch', ground: 'ground' } as Record<string, string>;
+			const kinds = { source: 'source', resistor: 'resistor', capacitor: 'capacitor', inductor: 'inductor', diode: 'diode', switch: 'switch', ground: 'ground', load: 'load', protection: 'protection', meter: 'meter' } as Record<string, string>;
 			// A part with no label is declared with none (R-4.5.4).
 			expect(circuit!.parts.map((p) => [kinds[p.spec.kind], p.id, p.spec.label]))
 				.toEqual(declared.filter((m) => m[1] !== 'junction').map((m) => [m[1], m[2], m[3]]));

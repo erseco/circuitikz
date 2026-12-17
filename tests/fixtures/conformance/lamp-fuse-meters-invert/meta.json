@@ -1,0 +1,31 @@
+{
+  "origin": "CircuiTikZ 1.8.7 (be9cedb) tex/pgfcircbipoles.tex lines 8016-8059: shapes lamp and bulb, symmetric, and line 8207: bulb draws bulb; lines 7870-7888: fuse; lines 6734-6767: ammeter and voltmeter; tex/pgfcircpath.tex inverted xscale; REQUIREMENTS.md R-4.4.1, R-4.4.2",
+  "fence": "schemd bounds=\"auto\" title=\"Converted CircuiTikZ circuit\"",
+  "note": "Every new name inverted at least once in one ring, plus bulb not inverted: invert swaps in and out, as it does for every other kind. Core draws bulb as lamp: both are a two-terminal lamp. The ring runs right, up, left and down, so each direction is drawn.",
+  "connectivity": [
+    [
+      "E1.in",
+      "E2.in"
+    ],
+    [
+      "E1.out",
+      "E3.in"
+    ],
+    [
+      "E2.out",
+      "F1.out"
+    ],
+    [
+      "E3.out",
+      "P2.in"
+    ],
+    [
+      "F1.in",
+      "P1.out"
+    ],
+    [
+      "P1.in",
+      "P2.out"
+    ]
+  ]
+}

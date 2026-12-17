@@ -546,7 +546,7 @@ const mutants = [
 	{
 		name: "short is a wire rather than a component",
 		file: "src/parser.ts",
-		from: "if (!parsed.some((key) => key.name === 'short') && !countComponent(operation))",
+		from: "if (!parsed.some((key) => key.name === 'short' || key.name === 'open') && !countComponent(operation))",
 		to: "if (!countComponent(operation))",
 		tests: ['tests/frontend.test.ts']
 	},
@@ -791,8 +791,36 @@ const mutants = [
 	{
 		name: `short takes no label or invert`,
 		file: 'src/components.ts',
-		from: `if (definition.kind === 'wire' && (labelled || invert))`,
-		to: `if (false)`,
+		from: `if ((definition.kind === 'wire' || definition.kind === 'open') && (labelled || invert))`,
+		to: `if (definition.kind === 'open' && (labelled || invert))`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `open takes no label or invert`,
+		file: 'src/components.ts',
+		from: `if ((definition.kind === 'wire' || definition.kind === 'open') && (labelled || invert))`,
+		to: `if (definition.kind === 'wire' && (labelled || invert))`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `the refusal names open on an open`,
+		file: 'src/components.ts',
+		from: `definition.kind === 'wire' ? 'short wires' : 'open'`,
+		to: `'short wires'`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `open is a kind`,
+		file: 'src/components.ts',
+		from: `[['open'], def('open', '', '', '', '', '', '')]`,
+		to: `[['opened'], def('open', '', '', '', '', '', '')]`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an open leaves no segment`,
+		file: 'src/convert.ts',
+		from: `if (spec?.kind === 'open') continue;`,
+		to: ``,
 		tests: ['tests/components.test.ts']
 	},
 	{
@@ -1227,6 +1255,132 @@ const mutants = [
 		file: 'src/components.ts',
 		from: `['ncpb', 'normally closed push button']`,
 		to: `['ncpb']`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `lamp is a lamp`,
+		file: 'src/components.ts',
+		from: `['lamp', 'bulb']`,
+		to: `['bulb']`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `bulb is a lamp`,
+		file: 'src/components.ts',
+		from: `['lamp', 'bulb']`,
+		to: `['lamp']`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a lamp is a load`,
+		file: 'src/components.ts',
+		from: `def('load', 'E', 'amber', 'lamp')`,
+		to: `def('lamp', 'E', 'amber', 'lamp')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `core draws a lamp as a lamp`,
+		file: 'src/components.ts',
+		from: `def('load', 'E', 'amber', 'lamp')`,
+		to: `def('load', 'E', 'amber', '')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `fuse is a fuse`,
+		file: 'src/components.ts',
+		from: `[['fuse'], def(`,
+		to: `[['afuse'], def(`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `core draws a fuse as a fuse`,
+		file: 'src/components.ts',
+		from: `def('protection', 'F', 'rose', 'fuse')`,
+		to: `def('protection', 'F', 'rose', '')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an ammeter is a meter named P`,
+		file: 'src/components.ts',
+		from: `def('meter', 'P', 'slate', 'ammeter')`,
+		to: `def('meter', 'A', 'slate', 'ammeter')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an ammeter draws A`,
+		file: 'src/components.ts',
+		from: `def('meter', 'P', 'slate', 'ammeter')`,
+		to: `def('meter', 'P', 'slate', 'voltmeter')`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `t=A is an ammeter and t=V a voltmeter`,
+		file: 'src/components.ts',
+		from: `text === 'A' ? AMMETER : text === 'V' ? VOLTMETER`,
+		to: `text === 'A' ? VOLTMETER : text === 'V' ? AMMETER`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `t is read on an rmeter only`,
+		file: 'src/components.ts',
+		from: `if (t !== undefined && definition !== RMETER)`,
+		to: `if (false)`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a second t is refused`,
+		file: 'src/components.ts',
+		from: `&& t === undefined) t = key;`,
+		to: `) t = key;`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a bare t is refused`,
+		file: 'src/components.ts',
+		from: `key.name === 't' && key.value !== undefined`,
+		to: `key.name === 't'`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an rmeter needs its t`,
+		file: 'src/components.ts',
+		from: `if (definition === RMETER) {`,
+		to: `if (false) {`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `an rmeter without t is refused`,
+		file: 'src/components.ts',
+		from: `? VOLTMETER : undefined;`,
+		to: `? VOLTMETER : AMMETER;`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `t is looked up in A and V only, not on Object.prototype`,
+		file: 'src/components.ts',
+		from: `definition = text === 'A' ? AMMETER : text === 'V' ? VOLTMETER : undefined;`,
+		to: `definition = ({ A: AMMETER, V: VOLTMETER })[text ?? ''];`,
+		tests: ['tests/components.test.ts', 'tests/host.test.ts']
+	},
+	{
+		name: `open is no component under the limit`,
+		file: 'src/parser.ts',
+		from: `|| key.name === 'open')`,
+		to: `)`,
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: `rmeter is a meter`,
+		file: 'src/components.ts',
+		from: `[['rmeter'], RMETER]`,
+		to: `[['rmeterwa'], RMETER]`,
+		tests: ['tests/components.test.ts']
+	},
+	{
+		name: `a voltmeter draws V`,
+		file: 'src/components.ts',
+		from: `def('meter', 'P', 'slate', 'voltmeter')`,
+		to: `def('meter', 'P', 'slate', 'ammeter')`,
 		tests: ['tests/components.test.ts']
 	},
 	{
@@ -2340,14 +2494,35 @@ const mutants = [
 	{
 		name: "a second ground is an option too many",
 		file: 'src/parser.ts',
-		from: "index > 0 || key.name !== 'ground'",
-		to: "key.name !== 'ground'",
+		from: "index > 0 || !Object.hasOwn(GROUNDS, key.name)",
+		to: "!Object.hasOwn(GROUNDS, key.name)",
 		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "only a ground's own shapes are grounds, not names every object inherits",
+		file: 'src/parser.ts',
+		from: "!Object.hasOwn(GROUNDS, key.name) ||",
+		to: "!(key.name in GROUNDS) ||",
+		tests: ['tests/frontend.test.ts']
+	},
+	{
+		name: "a ground remembers its shape",
+		file: 'src/parser.ts',
+		from: "shape: keys[0]!.name, span: node",
+		to: "shape: 'ground', span: node",
+		tests: ['tests/frontend.test.ts', 'tests/emitter.test.ts']
+	},
+	{
+		name: "the shape reaches the converter",
+		file: 'src/coordinates.ts',
+		from: "span: element.span, shape: element.shape });",
+		to: "span: element.span, shape: 'ground' });",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
 		name: "any other option makes a node no ground",
 		file: 'src/parser.ts',
-		from: "key.name !== 'ground' || key.value",
+		from: "!Object.hasOwn(GROUNDS, key.name) || key.value",
 		to: "key.value",
 		tests: ['tests/frontend.test.ts', 'tests/rejections.test.ts']
 	},
@@ -2417,7 +2592,7 @@ const mutants = [
 	{
 		name: "node[ground]{} is a ground part",
 		file: 'src/convert.ts',
-		from: "segment.operation === 'ground' ? GROUND : undefined",
+		from: "segment.operation === 'ground' ? GROUNDS[segment.shape!] : undefined",
 		to: "undefined",
 		tests: ['tests/graph.test.ts', 'tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
@@ -2457,10 +2632,38 @@ const mutants = [
 		tests: ['tests/graph.test.ts', 'tests/conformance.test.ts']
 	},
 	{
+		name: "ground is core's earth ground",
+		file: "src/components.ts",
+		from: "ground: groundOf('earth')",
+		to: "ground: groundOf('signal')",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "sground is core's signal ground",
+		file: "src/components.ts",
+		from: "sground: groundOf('signal')",
+		to: "sground: groundOf('earth')",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "cground is core's chassis ground",
+		file: "src/components.ts",
+		from: "cground: groundOf('chassis')",
+		to: "cground: groundOf('earth')",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
+		name: "a ground draws the style of its shape",
+		file: 'src/emitter.ts',
+		from: "[style=${variant} label-pos=right]`",
+		to: "[style=earth label-pos=right]`",
+		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
+	},
+	{
 		name: "a ground is drawn slate",
 		file: "src/components.ts",
-		from: "def('ground', 'G', 'slate', '', 'in', 'in', 'in')",
-		to: "def('ground', 'G', 'amber', '', 'in', 'in', 'in')",
+		from: "def('ground', 'G', 'slate', style, 'in', 'in', 'in')",
+		to: "def('ground', 'G', 'amber', style, 'in', 'in', 'in')",
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{
@@ -2473,8 +2676,8 @@ const mutants = [
 	{
 		name: "a ground is earth, its designator right of its wire",
 		file: 'src/emitter.ts',
-		from: "[style=earth label-pos=right]`",
-		to: "[style=earth]`",
+		from: "[style=${variant} label-pos=right]`",
+		to: "[style=${variant}]`",
 		tests: ['tests/emitter.test.ts', 'tests/conformance.test.ts']
 	},
 	{

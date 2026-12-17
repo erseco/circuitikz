@@ -1,0 +1,7 @@
+source:B1 at (180, 280) #blue [type=battery orientation=left]
+meter:P1 at (280, 180) #slate [type=ammeter orientation=up]
+meter:P2 "V_1" at (80, 180) #slate [type=voltmeter orientation=up]
+
+B1.positive -> P2.in #blue [ortho]
+B1.negative -> P1.in #blue [ortho]
+P1.out -> P2.out #slate [ortho]

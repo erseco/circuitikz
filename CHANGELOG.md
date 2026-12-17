@@ -14,6 +14,15 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
   `american resistor` and `european resistor` always draw their own shape. `[european]` stays
   unsupported, with a message pointing to `[european resistors]`, since core draws no IEC inductor.
   Two conformance cases, one for each order of the styles, pin both overrides and `invert`.
+- Lamps, fuses and meters: `lamp` and `bulb` become `load [type=lamp]`, `fuse` becomes
+  `protection [type=fuse]`, and `ammeter` and `voltmeter` become `meter`s of that type, all
+  symmetric, with `in` at the start of the path. `rmeter` with `t=A` or `t=V`, the form
+  eXeLearning's AI prompt asks for, becomes the same meters; any other `t` is refused. eXeLearning's
+  prompt example (`to[battery1] … to[lamp] … to[switch]`) now converts; it is a conformance case, with
+  three more that put every new name in a circuit and invert each one.
+- `open`, which draws nothing, so the parts on either side stay apart; a label or `invert` on it is
+  refused. `node[sground]{}` and `node[cground]{}` become core's `signal` and `chassis` grounds,
+  hung as `node[ground]{}` is; the other ground shapes stay unsupported. One conformance case.
 
 ### Fixed
 

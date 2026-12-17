@@ -1,0 +1,13 @@
+load:E1 at (180, 280) #amber [type=lamp orientation=left]
+load:E2 at (380, 280) #amber [type=lamp]
+protection:F1 at (480, 180) #rose [type=fuse orientation=down]
+meter:P1 at (380, 80) #slate [type=ammeter]
+meter:P2 at (180, 80) #slate [type=voltmeter]
+load:E3 at (80, 180) #amber [type=lamp orientation=up]
+
+E1.out -> E3.in #amber [ortho]
+E1.in -> E2.in #amber [ortho]
+E2.out -> F1.out #amber [ortho]
+F1.in -> P1.out #rose [ortho]
+P1.in -> P2.out #slate [ortho]
+P2.in -> E3.out #slate [ortho]

@@ -1,0 +1,9 @@
+ground:G1 at (80, 406) #slate [style=signal label-pos=right]
+source:B1 at (80, 180) #blue [type=battery orientation=down]
+resistor:R1 "R_1" at (180, 80) #amber
+capacitor:C1 "C_1" at (480, 180) #cyan [orientation=down]
+ground:G2 at (480, 406) #slate [style=chassis label-pos=right]
+
+B1.positive -> G1.in #blue [ortho]
+B1.negative -> R1.in #blue [ortho]
+C1.out -> G2.in #cyan [ortho]

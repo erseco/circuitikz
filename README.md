@@ -112,8 +112,15 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 | `ncs`, `normal closed switch` | `switch [type=spst-closed]` (`#emerald`) | `in` → `out` |
 | `push button`, `nopb`, `normally open push button` | `switch [type=pushbutton]` (`#emerald`) | `in` → `out` |
 | `ncpb`, `normally closed push button` | `switch [type=pushbutton-nc]` (`#emerald`) | `in` → `out` |
+| `lamp`, `bulb` | `load [type=lamp]` (`#amber`) | `in` → `out` |
+| `fuse` | `protection [type=fuse]` (`#rose`) | `in` → `out` |
+| `ammeter` | `meter [type=ammeter]` (`#slate`) | `in` → `out` |
+| `voltmeter` | `meter [type=voltmeter]` (`#slate`) | `in` → `out` |
+| `rmeter` with `t=A` / `t=V` | `meter [type=ammeter]` / `meter [type=voltmeter]` (`#slate`) | `in` → `out` |
 | `short` | wire | — |
+| `open` | nothing: the parts on either side stay apart | — |
 | `node[ground]{}` (right after a point in `\draw`) | `ground [style=earth label-pos=right]` (`#slate`) | `in` (0.84 units below the point) |
+| `node[sground]{}`, `node[cground]{}` | `ground [style=signal …]`, `ground [style=chassis …]` (`#slate`) | as `node[ground]{}` |
 
 - **Polarity:** batteries place their positive plate at the start of the segment by default (or at
   the end under `\begin{circuitikz}[voltage dir=RP]` / `[voltage dir=EF]`; `old`/`noold` clear the
@@ -125,7 +132,7 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
   inductor, so `european inductor` stays a coil.
 - **Arrows on `ospst`/`cspst`:** action arrows are dropped without warning because schemd's `spst`
   switch carries none and terminal connectivity is unchanged.
-- **Excluded:** the pressed push buttons `nopbc` and `ncpbo`, `V`/`I` sources, meters, transistors,
+- **Excluded:** the pressed push buttons `nopbc` and `ncpbo`, `V`/`I` sources, `afuse`, meters other than `ammeter`, `voltmeter` and `rmeter` with `t=A` or `t=V`, ground shapes other than `ground`, `sground` and `cground`, transistors,
   op-amps, `\node` statements, `v=`/`i=` branch annotations, `fixbatteries`, `[european]`, and
   preamble options (`RPvoltages`/`EFvoltages`, `[european]`/`[american]` on the package).
 
@@ -134,7 +141,7 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 - **Coordinates:** `(x,y)`, `(xcm,ycm)`, `+(dx,dy)`, `++(dx,dy)`, named `(name)`, inline
   `coordinate (name)`, and `cycle` (after wire operations only). Numbers accept at most two decimal
   places (parsed as exact integers).
-- **Path operations:** `--`, `|-`, `-|`, `to[...]`, and `node[ground]{}` immediately after a point.
+- **Path operations:** `--`, `|-`, `-|`, `to[...]`, and `node[ground]{}`, `node[sground]{}` and `node[cground]{}` immediately after a point.
 - **Component geometry:** components must be horizontal or vertical and at least `0.84` TikZ units
   long. Overlapping segments and T-endpoints inside another segment are rejected as `geometry`
   errors.

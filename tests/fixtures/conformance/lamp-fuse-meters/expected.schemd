@@ -1,0 +1,16 @@
+source:B1 "9 {V}" at (80, 230) #blue [type=battery orientation=down]
+protection:F1 at (180, 80) #rose [type=fuse]
+meter:P1 at (380, 80) #slate [type=ammeter]
+load:E1 "L_1" at (480, 230) #amber [type=lamp orientation=down]
+meter:P2 at (680, 230) #slate [type=voltmeter orientation=down]
+junction:J1 at (480, 80) #slate
+junction:J2 at (480, 380) #slate
+
+B1.negative -> F1.in #blue [ortho]
+F1.out -> P1.in #rose [ortho]
+P1.out -> J1.node #slate [ortho]
+J1.node -> E1.in #slate [ortho]
+E1.out -> J2.node #amber [ortho]
+J2.node -> B1.positive #slate [ortho]
+J1.node -> P2.in #slate [ortho]
+P2.out -> J2.node #slate [ortho]

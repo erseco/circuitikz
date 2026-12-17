@@ -47,7 +47,10 @@ const ALIASES: [string, string, string, string, string, string][] = [
 	['cspst', 'switch', 'S', 'emerald', 'in', 'out'], ['closing switch', 'switch', 'S', 'emerald', 'in', 'out'],
 	['switch', 'switch', 'S', 'emerald', 'in', 'out'], ['spst', 'switch', 'S', 'emerald', 'in', 'out'],
 	// ncs rests its lever on the contact; the push buttons are symmetric, so their terminals follow the path too.
-	...['ncs', 'normal closed switch', 'push button', 'nopb', 'normally open push button', 'ncpb', 'normally closed push button'].map((name): [string, string, string, string, string, string] => [name, 'switch', 'S', 'emerald', 'in', 'out'])
+	...['ncs', 'normal closed switch', 'push button', 'nopb', 'normally open push button', 'ncpb', 'normally closed push button'].map((name): [string, string, string, string, string, string] => [name, 'switch', 'S', 'emerald', 'in', 'out']),
+	// Symmetric glyphs, so their terminals follow the path; designators after IEC 81346-2 (E lamp, F fuse, P meter).
+	['lamp', 'load', 'E', 'amber', 'in', 'out'], ['bulb', 'load', 'E', 'amber', 'in', 'out'], ['fuse', 'protection', 'F', 'rose', 'in', 'out'],
+	['ammeter', 'meter', 'P', 'slate', 'in', 'out'], ['voltmeter', 'meter', 'P', 'slate', 'in', 'out']
 ];
 const LABEL_KEYS = ['NAME', 'l', 'l_', 'l^', 'a', 'a_', 'a^'];
 
@@ -91,13 +94,14 @@ describe('component kinds (R-4.4.1)', () => {
 		...['normal open switch', 'opening switch', 'cspst', 'closing switch', 'switch', 'spst'].map((kind) => [kind, 'spst', 'in']),
 		['ncs', 'spst-closed', 'in'], ['normal closed switch', 'spst-closed', 'in'],
 		...['push button', 'nopb', 'normally open push button'].map((kind) => [kind, 'pushbutton', 'in']),
-		['ncpb', 'pushbutton-nc', 'in'], ['normally closed push button', 'pushbutton-nc', 'in']
+		['ncpb', 'pushbutton-nc', 'in'], ['normally closed push button', 'pushbutton-nc', 'in'],
+		['lamp', 'lamp', 'in'], ['bulb', 'lamp', 'in'], ['fuse', 'fuse', 'in'], ['ammeter', 'ammeter', 'in'], ['voltmeter', 'voltmeter', 'in']
 	])('gives %s the variant %j core draws it with, from its %s port', (kind, variant, canonical) => {
 		expect(specOf(kind).spec).toMatchObject({ variant, canonical });
 	});
 
 	// Every other diode CircuiTikZ draws stays out, its long name and its filled, empty or stroked short one alike (R-4.4.1).
-	it.each([['V'], ['I'], ['r'], ['Resistor'], ['generic'], ['open'],
+	it.each([['V'], ['I'], ['r'], ['Resistor'], ['generic'],
 		['d'], ['Diode'], ['zd'], ['ZD'], ['LED'], ['led'], ['Zener diode'], ['stroke diode'], ['empty Zener diode'], ['full led'],
 		['D*'], ['Do'], ['D-'], ['zD*'], ['zDo'], ['leD*'], ['leDo'], ['zzD'], ['sD'], ['tD'], ['pD'], ['lasD'], ['VC'], ['tvsD'], ['shD'], ['biD'],
 		['Schottky diode'], ['photodiode'], ['varcap'], ['Ty'], ['Tr'],
@@ -106,7 +110,12 @@ describe('component kinds (R-4.4.1)', () => {
 		// Every other switch name, long or short; names match exactly. The pressed buttons (nopbc, ncpbo) draw the
 		// opposite of what they are, so they stay out (#42); pushbutton and ncpushbutton are shapes, not keys (tectonic).
 		['NCS'], ['Push button'], ['pushbutton'], ['ncpushbutton'], ['nopbc'], ['ncpbo'], ['normally open push button closed'], ['normally closed push button open'], ['NOS'], ['Nos'], ['OSPST'], ['CSPST'], ['SPST'], ['Switch'], ['Closing switch'], ['closingswitch'], ['normal open'], ['switches'],
-		['onos'], ['cnos'], ['oncs'], ['cncs'], ['spdt'], ['toggle switch'], ['ncib'], ['noib'], ['cute open switch'], ['cosw'], ['ccsw'], ['nos*'], ['ospst-']])('refuses the unknown kind %s, and names no kind for it', (kind) => {
+		['onos'], ['cnos'], ['oncs'], ['cncs'], ['spdt'], ['toggle switch'], ['ncib'], ['noib'], ['cute open switch'], ['cosw'], ['ccsw'], ['nos*'], ['ospst-'],
+		// Sources come in their own change (#47). afuse marks one end, which core's fuse cannot;
+		// core has no ohmmeter, oscilloscope, probe or meter with an arrow (rmeterwa); names match exactly.
+		['vsource'], ['isource'], ['sV'], ['sI'], ['dcvsource'], ['voltage source'], ['current source'],
+		['afuse'], ['asymmetric fuse'], ['ohmmeter'], ['rmeterwa'], ['oscope'], ['iloop'], ['qvprobe'],
+		['Lamp'], ['Bulb'], ['Fuse'], ['Ammeter'], ['Voltmeter'], ['lamps'], ['volt meter']])('refuses the unknown kind %s, and names no kind for it', (kind) => {
 		// Sorted by column: the to[ comes before the key inside it.
 		expect(messages(kind)).toEqual([expected('one supported component kind in to[...]'), unsupported(`Option ${kind}`)]);
 	});
@@ -116,10 +125,53 @@ describe('component kinds (R-4.4.1)', () => {
 		expect(messages('l=x,invert')).toEqual([expected('one supported component kind in to[...]')]);
 	});
 
-	const kinds = ['R', 'resistor', 'C', 'L', 'battery1', 'battery', 'battery2', 'D', 'empty diode', 'zD', 'leD', 'nos', 'ospst', 'short'];
+	const kinds = ['R', 'resistor', 'C', 'L', 'battery1', 'battery', 'battery2', 'D', 'empty diode', 'zD', 'leD', 'nos', 'ospst', 'short', 'lamp', 'fuse', 'ammeter'];
 	it.each(kinds.flatMap((a) => kinds.map((b) => [a, b])))('refuses two kinds, %s then %s, at the second', (a, b) => {
 		const { diagnostics } = specOf(`${a},${b}`);
 		expect(diagnostics).toEqual([expect.objectContaining({ code: 'syntax', message: expected('exactly one component kind in to[...]'), column: 16 + a.length + 1 })]);
+	});
+});
+
+// eXeLearning's AI prompt asks for rmeter with t=A or t=V (common_edition.js line 1135): the generic round meter,
+// whose t sets the text it draws (pgfcircbipoles.tex shape rmeter, bipoles/twoport/text).
+describe('rmeter with t=A or t=V (R-4.4.1, R-4.4.2)', () => {
+	it.each([['rmeter,t=A', 'ammeter'], ['t=A,rmeter', 'ammeter'], ['rmeter,t=V', 'voltmeter'], ['rmeter,t=V,invert', 'voltmeter'], ['rmeter=x,t=A', 'ammeter']])('reads to[%s] as a meter of type %s', (keys, variant) => {
+		expect(specOf(keys)).toEqual({ diagnostics: [], spec: expect.objectContaining({ kind: 'meter', prefix: 'P', color: 'slate', variant, first: 'in', last: 'out' }) });
+	});
+
+	it('keeps rmeter\'s label and invert', () => {
+		expect(specOf('rmeter=$I_1$,t=A,invert').spec).toMatchObject({ label: 'I_1', inverted: true });
+	});
+
+	// t=constructor and the like must not reach Object.prototype (R-6.4).
+	it.each(['rmeter', 'rmeter,t=W', 'rmeter,t=a', 'rmeter,t=$A$', 'rmeter,t=', 'rmeter,t=constructor', 'rmeter,t=toString',
+		'rmeter,t=valueOf', 'rmeter,t=hasOwnProperty', 'rmeter,t=__proto__'])('refuses to[%s] over the whole to[...]', (keys) => {
+		const { spec, diagnostics } = specOf(keys);
+		expect(spec).toBeUndefined();
+		expect(diagnostics).toEqual([{ code: 'unsupported', message: unsupported('rmeter without t=A or t=V'), line: 2, column: 13, endColumn: 17 + keys.length, severity: 'error' }]);
+	});
+
+	it('refuses t on to[R, rmeter, t=W], where R won the kind', () => {
+		expect(messages('R,rmeter,t=W')).toEqual([expected('exactly one component kind in to[...]'), unsupported('Option t')]);
+	});
+
+	it.each(['R,t=A', 'ammeter,t=A', 'voltmeter,t=V', 'lamp,t=V'])('refuses t on to[%s], which is not an rmeter', (keys) => {
+		expect(messages(keys)).toEqual([unsupported('Option t')]);
+	});
+
+	it('refuses a bare t, and the rmeter it leaves without text', () => {
+		expect(messages('rmeter,t')).toEqual([unsupported('rmeter without t=A or t=V'), unsupported('Option t')]);
+	});
+
+	it('refuses a second t', () => {
+		expect(messages('rmeter,t=A,t=V')).toEqual([unsupported('Option t')]);
+	});
+
+	it('converts eXe\'s prompt form end to end', () => {
+		const result = convertCircuitikz('\\begin{circuitikz}\\draw (0,0) to[battery1] (2,0) to[rmeter, t=A] (2,2) -- (0,2) to[rmeter, t=V] (0,0);\\end{circuitikz}');
+		expect(result.diagnostics).toEqual([]);
+		expect(result.source).toContain('meter:P1 at (280, 180) #slate [type=ammeter orientation=up]');
+		expect(result.source).toContain('meter:P2 at (80, 180) #slate [type=voltmeter orientation=down]');
 	});
 });
 
@@ -172,7 +224,7 @@ describe('invert and voltage dir (R-4.4.3)', () => {
 			[`${kind},invert,invert`, '', 'cathode', 'anode'], [kind, '[voltage dir=RP]', 'anode', 'cathode'], [`${kind},invert`, '[voltage dir=RP]', 'cathode', 'anode'],
 			[kind, '[voltage dir=EF]', 'anode', 'cathode']
 		]),
-		...['nos', 'ospst', 'normal open switch', 'opening switch', 'cspst', 'closing switch', 'switch', 'spst', 'ncs', 'normal closed switch', 'push button', 'nopb', 'normally open push button', 'ncpb', 'normally closed push button'].flatMap((kind) => [
+		...['nos', 'ospst', 'normal open switch', 'opening switch', 'cspst', 'closing switch', 'switch', 'spst', 'ncs', 'normal closed switch', 'push button', 'nopb', 'normally open push button', 'ncpb', 'normally closed push button', 'lamp', 'bulb', 'fuse', 'ammeter', 'voltmeter'].flatMap((kind) => [
 			[kind, '', 'in', 'out'], [`${kind},invert`, '', 'out', 'in'], [`invert,${kind}`, '', 'out', 'in'],
 			[`${kind},invert,invert`, '', 'out', 'in'], [kind, '[voltage dir=RP]', 'in', 'out'], [`${kind},invert`, '[voltage dir=RP]', 'out', 'in'],
 			[kind, '[voltage dir=EF]', 'in', 'out']
@@ -366,6 +418,26 @@ describe('short (R-4.4.1)', () => {
 
 	it.each(['short=x', 'short,l=x', 'short,invert', 'short,a=x'])('refuses a label or invert on %s', (keys) => {
 		expect(messages(keys)).toContain(unsupported('Labels or invert on short wires'));
+	});
+});
+
+// CircuiTikZ's open draws nothing between its two points (pgfcircbipoles.tex, shape open); eXeLearning's AI prompt lists it.
+describe('open (R-4.4.1)', () => {
+	it('leaves neither a part nor a wire', () => {
+		const source = wrap('open'), d = new Diagnostics(false);
+		const tree = parse(scan(source, d), d)!;
+		expect(segmentsOf(resolveCoordinates(tree, d), source, stylesOf(tree.keys), d)).toEqual([]);
+		expect(d.sorted()).toEqual([]);
+	});
+
+	it.each(['open=x', 'open,l=x', 'open,invert', 'open,a=x'])('refuses a label or invert on %s, which nothing would show', (keys) => {
+		expect(convertCircuitikz(wrap(keys)).diagnostics).toEqual([{ code: 'unsupported', message: unsupported('Labels or invert on open'), line: 2, column: 13, endColumn: 17 + keys.length, severity: 'error' }]);
+	});
+
+	it('connects nothing: the parts on either side of it stay apart', () => {
+		expect(convertCircuitikz(wrap('R', '').replace('to[R] (2,0);', 'to[R] (2,0) to[open] (2,2) to[C] (0,2);')).source).toBe(
+			'resistor:R1 at (180, 280) #amber\ncapacitor:C1 at (180, 80) #cyan [orientation=left]\n'
+		);
 	});
 });
 

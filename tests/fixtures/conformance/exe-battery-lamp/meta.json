@@ -1,0 +1,19 @@
+{
+  "origin": "eXeLearning public/app/common/common_edition.js line 1132 (commit 8aee1ef), the electrical-circuits AI prompt example, unchanged; CircuiTikZ 1.8.7 (be9cedb) tex/pgfcircbipoles.tex line 8203: lamp; REQUIREMENTS.md R-4.4.1, R-4.4.3",
+  "fence": "schemd bounds=\"auto\" title=\"Converted CircuiTikZ circuit\"",
+  "note": "The circuit eXeLearning's AI prompt gives as its example, on one line as eXe stores it: battery1 with its positive plate at the start, a lamp, a wire and a switch. Before lamp was supported the converter refused the example.",
+  "connectivity": [
+    [
+      "B1.negative",
+      "E1.in"
+    ],
+    [
+      "B1.positive",
+      "S1.out"
+    ],
+    [
+      "E1.out",
+      "S1.in"
+    ]
+  ]
+}
