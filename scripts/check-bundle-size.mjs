@@ -51,9 +51,15 @@ const BUDGETS = [
 		   environment's resistor styles read with voltage dir, standard=iec in the
 		   emitter and the [european] refusal measure 10836 B gzip / 9813 B brotli,
 		   +163 B gzip / +123 B brotli on the 10673 B / 9690 B before them, 84 B
-		   over 10.5 KiB. */
-		maxGzipBytes: 11 * 1024,
-		maxBrotliBytes: 10 * 1024
+		   over 10.5 KiB. Lamps, fuses, meters, open and two grounds (#64) fit:
+		   11110 B gzip / 10068 B brotli.
+		   Raised for 0.3.0 by voltage and current sources (#47): their four rows,
+		   the second voltage dir flag, and the refusal of an inverted V= or I=
+		   measure 11339 B gzip / 10269 B brotli, +229 B gzip / +201 B brotli on
+		   the 11110 B / 10068 B before them, 75 B over 11 KiB gzip and 29 B over
+		   10 KiB brotli. */
+		maxGzipBytes: 11.5 * 1024,
+		maxBrotliBytes: 10.5 * 1024
 	}
 ];
 
