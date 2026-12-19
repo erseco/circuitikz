@@ -34,6 +34,11 @@ describe('the support matrix', () => {
 			]);
 			expect(uses).toEqual({ 'to:R': ['a', 'b'], 'to:l^': ['a'], 'to:battery1': ['a'], 'to:invert': ['a'], 'node:ground': ['a'], 'node:sground': ['b'] });
 		});
+
+		it('skips what a % comment hides, and reads past a ] inside braces', () => {
+			const uses = fixtureUses([{ id: 'c', tex: '% \\draw (0,0) to[zD] (2,0);\n\\draw (0,0) to[R, l={[x]}, invert] (2,0); % to[leD]\n\\draw (0,0) to[C, l=50\\%] (2,0);' }]);
+			expect(uses).toEqual({ 'to:R': ['c'], 'to:l': ['c'], 'to:invert': ['c'], 'to:C': ['c'] });
+		});
 	});
 
 	describe('a supported name', () => {
@@ -47,6 +52,13 @@ describe('the support matrix', () => {
 				environments: { 'european resistors': { target: 'resistor [standard=iec]' } }, invert: 'swaps', label: { key: 'l', status: 'exact' },
 				minCore: '1.7.0', fixtures: real.fixtures['to:R']
 			});
+		});
+
+		it('calls names aliases only when they convert and draw alike', () => {
+			const { matrix: inductors } = buildMatrix(narrowed({ to: pick('to', 'L', 'american inductor', 'cute inductor', 'european inductor', 'inductor') }), { complete: false });
+			expect(entry(inductors, 'to', 'american inductor').aliases).toEqual([]);
+			expect(entry(inductors, 'to', 'L').aliases).toEqual(['inductor']);
+			expect(entry(inductors, 'to', 'european inductor').aliases).toEqual([]);
 		});
 
 		it('keeps apart a name whose part changes in a different environment', () => {
@@ -69,6 +81,11 @@ describe('the support matrix', () => {
 				label: { key: 'v', status: 'presentation', note: 'CircuiTikZ draws the text with a voltage arrow; only the text is kept.', invert: 'refused' }
 			});
 			expect(entry(matrix, 'to', 'battery1').label).toEqual({ key: 'v', status: 'presentation', note: 'CircuiTikZ draws the text with a voltage arrow; only the text is kept.' });
+		});
+
+		it.each(['v_', 'v^>', 'i<'])('reads a %s label as an arrow too', (key) => {
+			const { matrix: one } = buildMatrix(narrowed({ to: { V: { ...real.inventory.to.V, label: key } } }), { complete: false });
+			expect(entry(one, 'to', 'V').label).toMatchObject({ key, status: 'presentation' });
 		});
 
 		it('gives each form of a name that needs a key', () => {
@@ -126,6 +143,16 @@ describe('the support matrix', () => {
 				status: 'rejected', decision: '#43', diagnostics: ['Option european is not supported, as schemd has no European inductor; use [european resistors].']
 			});
 			expect(matrix.options.find((o) => o.example === 'R, l^=x')).toEqual({ scope: 'to', example: 'R, l^=x', status: 'exact', treatment: expect.any(String) });
+		});
+
+		it.each([
+			[{ scope: 'to', example: 'R, l=y', status: 'exactt', treatment: 't' }, 'Option to[R, l=y] has status "exactt" in support/inventory.json; use exact, presentation or rejected.'],
+			[{ scope: 'to', example: 'R, l=y', status: 'unassessed', treatment: 't' }, 'Option to[R, l=y] has status "unassessed" in support/inventory.json; use exact, presentation or rejected.'],
+			[{ scope: 'nod', example: 'R, l=y', status: 'exact', treatment: 't' }, 'Option R, l=y has scope "nod" in support/inventory.json; use to, draw or environment.'],
+			[{ scope: 'to', example: 'R, l=y', status: 'exact' }, 'Option to[R, l=y] is exact in support/inventory.json, so it needs a treatment saying what the converter does.'],
+			[{ scope: 'to', example: 'R, v=y', status: 'rejected' }, 'Option to[R, v=y] is rejected in support/inventory.json, so it needs the decision that refused it.']
+		])('fail on a malformed rule %o', (rule, problem) => {
+			expect(buildMatrix(narrowed({ options: [rule] }), { complete: false }).problems).toEqual([problem]);
 		});
 
 		it.each([
@@ -248,11 +275,22 @@ describe('the support matrix', () => {
 			expect(block).toContain('| `\\begin{circuitikz}[european]` | rejected (#43) | Option european is not supported, as schemd has no European inductor; use [european resistors]. |');
 			expect(block).toContain('| `to[vR]` | unassessed | Not reviewed yet; the converter refuses it. |');
 			expect(block).toContain('| `to[Resistor]` | not in CircuiTikZ 1.8.7 | No entry; the converter refuses it. |');
+			expect(block).toContain('| `to[rmeter, t=A]` | exact | `meter [type=ammeter]`, `in` → `out` |');
 		});
 
 		it('counts every status', () => {
 			expect(block).toMatch(/\| exact \| \d+ \| \d+ \|/);
 			expect(block).toMatch(/\| unassessed \| \d+ \| \d+ \|/);
+		});
+
+		it('answers whatever status each form has', () => {
+			const to = { ...real.inventory.to, vR: { label: 'l', status: 'rejected', decision: '#51' }, R: { ...real.inventory.to.R, status: 'presentation', limitations: ['x'] } };
+			const options = real.inventory.options.map((o) => o.scope === 'environment' && o.example === 'european' ? { scope: 'environment', example: 'european resistors', status: 'exact', treatment: 'IEC.' } : o);
+			const changed = renderBlock(buildMatrix({ ...real, inventory: { ...real.inventory, to, options } }, { complete: false }).matrix);
+			expect(changed).toContain('| `to[vR]` | rejected (#51) | Expected one supported component kind in to[...]; correct the statement before converting it. Option vR is not supported; use the documented CircuiTikZ subset instead. |');
+			expect(changed).toContain('| `to[R]` | presentation | `resistor`, `in` → `out` |');
+			expect(changed).toContain('| `to[rmeter, t=A]` | exact | `meter [type=ammeter]`, `in` → `out` |');
+			expect(changed).toContain('| `\\begin{circuitikz}[european]` | not in the matrix | No rule for it. |');
 		});
 
 		it('replaces only what lies between its markers', () => {
@@ -290,6 +328,16 @@ describe('the support matrix', () => {
 		expect(publish).toContain('sha256sum support-matrix.json > support-matrix.json.sha256');
 		expect(publish).toContain('files: |\n            ${{ runner.temp }}/support-matrix.json\n            ${{ runner.temp }}/support-matrix.json.sha256\n          fail_on_unmatched_files: true');
 		expect(publish.indexOf('support-matrix.json.sha256')).toBeLessThan(publish.indexOf('softprops/action-gh-release'));
+	});
+
+	it('drafts a prerelease until its assets are up, since this repository\'s releases are immutable', async () => {
+		const workflow = await readFile(join(repository, '.github/workflows/ci.yml'), 'utf8');
+		const publish = workflow.slice(workflow.indexOf('\n  publish:'));
+		expect(publish).toContain("draft: ${{ contains(github.ref_name, '-') }}");
+		const step = publish.slice(publish.indexOf('- name: Publish the drafted prerelease'));
+		expect(step).toContain("if: contains(github.ref_name, '-')");
+		expect(step).toContain('gh release edit "$GITHUB_REF_NAME" --draft=false --repo "$GITHUB_REPOSITORY"');
+		expect(publish.indexOf('Publish the drafted prerelease')).toBeGreaterThan(publish.indexOf('softprops/action-gh-release'));
 	});
 
 	describe('the command', () => {
@@ -340,6 +388,36 @@ describe('the support matrix', () => {
 					'to[C] is in the converter\'s table, but support/inventory.json says it is unassessed.'
 				]);
 				expect(await readFile(join(directory, 'support/matrix.json'), 'utf8')).toBe(before);
+			} finally { await rm(directory, { force: true, recursive: true }); }
+		});
+
+		it('skips a stray file such as .DS_Store beside the versions and the fixtures', async () => {
+			const directory = await scratch();
+			try {
+				await writeFile(join(directory, 'support/core/.DS_Store'), '');
+				await writeFile(join(directory, 'tests/fixtures/conformance/.DS_Store'), '');
+				const lines = [];
+				expect(await main(directory, ['--check'], (line) => lines.push(line))).toBe(0);
+			} finally { await rm(directory, { force: true, recursive: true }); }
+		});
+
+		it('fails --check when the matrix is missing, as a stale one', async () => {
+			const directory = await scratch();
+			try {
+				await rm(join(directory, 'support/matrix.json'));
+				const lines = [];
+				expect(await main(directory, ['--check'], (line) => lines.push(line))).toBe(1);
+				expect(lines).toEqual(['support/matrix.json is stale; run bun run support.']);
+			} finally { await rm(directory, { force: true, recursive: true }); }
+		});
+
+		it('reports a contract without its .sha256 as a problem', async () => {
+			const directory = await scratch();
+			try {
+				await rm(join(directory, 'support/core/1.8.1/schemd-contract.json.sha256'));
+				const lines = [];
+				expect(await main(directory, ['--check'], (line) => lines.push(line))).toBe(1);
+				expect(lines).toEqual(['support/core/1.8.1/schemd-contract.json does not match its .sha256; vendor both files unchanged from the core release.']);
 			} finally { await rm(directory, { force: true, recursive: true }); }
 		});
 

@@ -229,9 +229,17 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           body_path: ${{ runner.temp }}/release-notes.md
-          draft: false
+          # Releases here are immutable, so assets go up while the release is a draft. The action drafts a
+          # full release itself; a prerelease it would publish first, so it stays a draft until the next step.
+          draft: ${{ contains(github.ref_name, '-') }}
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             ${{ runner.temp }}/support-matrix.json
             ${{ runner.temp }}/support-matrix.json.sha256
           fail_on_unmatched_files: true
+
+      - name: Publish the drafted prerelease
+        if: contains(github.ref_name, '-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --repo "$GITHUB_REPOSITORY"

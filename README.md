@@ -184,6 +184,7 @@ Every name CircuiTikZ 1.8.7 (`be9cedb`) declares, as this release converts it, c
 | --- | --- | --- |
 | `to[R]` | exact | `resistor`, `in` → `out` |
 | `to[european resistor]` | exact | `resistor [standard=iec]`, `in` → `out` |
+| `to[rmeter, t=A]` | exact | `meter [type=ammeter]`, `in` → `out` |
 | `\begin{circuitikz}[european]` | rejected (#43) | Option european is not supported, as schemd has no European inductor; use [european resistors]. |
 | `to[vR]` | unassessed | Not reviewed yet; the converter refuses it. |
 | `to[Resistor]` | not in CircuiTikZ 1.8.7 | No entry; the converter refuses it. |

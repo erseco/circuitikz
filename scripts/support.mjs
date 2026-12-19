@@ -46,11 +46,30 @@ function keysOf(list) {
 	return keys.filter((key) => key.length > 0);
 }
 
+/** Each `to[...]` and `node[...]` option list of a TeX source, as [scope, list], skipping what `%` comments out and
+ * reading past a `]` inside braces or math. */
+function optionLists(tex) {
+	const text = tex.replace(/(^|[^\\])%.*$/gm, '$1');
+	const lists = [];
+	for (const match of text.matchAll(/\b(to|node)\[/g)) {
+		let depth = 0, math = false, end = match.index + match[0].length;
+		for (; end < text.length; end += 1) {
+			const char = text[end];
+			if (char === ']' && depth === 0 && !math) break;
+			if (char === '{') depth += 1;
+			else if (char === '}') depth -= 1;
+			else if (char === '$') math = !math;
+		}
+		lists.push([match[1], text.slice(match.index + match[0].length, end)]);
+	}
+	return lists;
+}
+
 /** Which fixtures use each `to[...]` and `node[...]` key, as `scope:key` → sorted fixture ids. */
 export function fixtureUses(cases) {
 	const uses = {};
 	for (const { id, tex } of cases) {
-		for (const [, scope, list] of tex.matchAll(/\b(to|node)\[([^\]]*)\]/g)) {
+		for (const [scope, list] of optionLists(tex)) {
 			for (const key of keysOf(list)) {
 				const found = (uses[`${scope}:${key}`] ??= []);
 				if (!found.includes(id)) found.push(id);
@@ -114,9 +133,9 @@ function describe(repo, scope, name, form, labelKey) {
 	described.invert = inverted.error !== undefined ? 'refused' : JSON.stringify(inverted.terminals) === JSON.stringify([...base.terminals].reverse()) ? 'swaps' : 'keeps';
 	const labelled = repo.convert(wrap('', `\\draw (0,0) to[${name}=x${form ? `, ${form}` : ''}] (2,0);`));
 	if (!labelled.ok) described.label = { key: labelKey, status: 'rejected', diagnostics: messagesOf(labelled, 'error') };
-	else if (ARROWS[labelKey] === undefined) described.label = { key: labelKey, status: 'exact' };
+	else if (ARROWS[labelKey[0]] === undefined) described.label = { key: labelKey, status: 'exact' };
 	else {
-		described.label = { key: labelKey, status: 'presentation', note: `CircuiTikZ draws the text with a ${ARROWS[labelKey]} arrow; only the text is kept.` };
+		described.label = { key: labelKey, status: 'presentation', note: `CircuiTikZ draws the text with a ${ARROWS[labelKey[0]]} arrow; only the text is kept.` };
 		if (!repo.convert(wrap('', `\\draw (0,0) to[${name}=x, invert${form ? `, ${form}` : ''}] (2,0);`)).ok) described.label.invert = 'refused';
 	}
 	return described;
@@ -209,14 +228,20 @@ export function buildMatrix(repo, { complete }) {
 		}
 	}
 
-	// Aliases: supported names whose every probe gave the same answer.
-	const behaviour = (e) => JSON.stringify([e.scope, e.target, e.terminals, e.environments, e.invert, e.label, e.with]);
+	// Aliases: supported names whose every probe gave the same answer, with the same status and limitations.
+	const behaviour = (e) => JSON.stringify([e.scope, e.status, e.limitations, e.target, e.terminals, e.environments, e.invert, e.label, e.with]);
 	for (const entry of entries) if (entry.aliases !== undefined) entry.aliases = entries.filter((other) => other !== entry && other.aliases !== undefined && behaviour(other) === behaviour(entry)).map((other) => other.name);
 
 	const options = [];
 	for (const option of repo.inventory.options) {
 		const { scope, example, status } = option;
+		if (!['to', 'draw', 'environment'].includes(scope)) { problems.push(`Option ${example} has scope ${JSON.stringify(scope)} in support/inventory.json; use to, draw or environment.`); continue; }
+		if (!['exact', 'presentation', 'rejected'].includes(status)) { problems.push(`Option ${show(scope, example)} has status ${JSON.stringify(status)} in support/inventory.json; use exact, presentation or rejected.`); continue; }
 		const where = `Option ${show(scope, example)} is ${status} in support/inventory.json`;
+		if (status === 'rejected' ? typeof option.decision !== 'string' : typeof option.treatment !== 'string') {
+			problems.push(status === 'rejected' ? `${where}, so it needs the decision that refused it.` : `${where}, so it needs a treatment saying what the converter does.`);
+			continue;
+		}
 		const input = scope === 'to' ? wrap('', `\\draw (0,0) to[${example}] (2,0);`) : scope === 'draw' ? wrap('', `\\draw[${example}] (0,0) to[R] (2,0);`) : wrap(example, '\\draw (0,0) to[R] (2,0);');
 		const result = repo.convert(input);
 		const warning = messagesOf(result, 'warning')[0];
@@ -266,12 +291,18 @@ const ends = (terminals) => terminals.length === 0 ? '—' : terminals.map(code)
 /** The README block: what the matrix says, as tables a reader can scan. */
 export function renderBlock(matrix) {
 	const find = (scope, name) => matrix.entries.find((e) => e.scope === scope && e.name === name);
-	const european = matrix.options.find((o) => o.scope === 'environment' && o.example === 'european');
-	const answer = (scope, name) => {
-		const found = find(scope, name);
-		if (found === undefined) return `| ${code(show(scope, name))} | not in CircuiTikZ ${matrix.upstream.version} | No entry; the converter refuses it. |`;
-		if (found.status === 'unassessed') return `| ${code(show(scope, name))} | unassessed | Not reviewed yet; the converter refuses it. |`;
-		return `| ${code(show(scope, name))} | ${found.status} | ${code(found.target)}, ${ends(found.terminals)} |`;
+	const answer = (scope, name, form = '') => {
+		const found = find(scope, name), written = code(show(scope, form ? `${name}, ${form}` : name));
+		if (found === undefined) return `| ${written} | not in CircuiTikZ ${matrix.upstream.version} | No entry; the converter refuses it. |`;
+		if (found.status === 'unassessed') return `| ${written} | unassessed | Not reviewed yet; the converter refuses it. |`;
+		if (found.status === 'rejected') return `| ${written} | rejected (${found.decision}) | ${cell(found.diagnostics.join(' '))} |`;
+		const d = found.with?.[form] ?? found;
+		return `| ${written} | ${found.status} | ${code(d.target)}, ${ends(d.terminals)} |`;
+	};
+	const rule = (scope, example) => {
+		const found = matrix.options.find((o) => o.scope === scope && o.example === example), written = code(show(scope, example));
+		if (found === undefined) return `| ${written} | not in the matrix | No rule for it. |`;
+		return `| ${written} | ${found.status === 'rejected' ? `rejected (${found.decision})` : found.status} | ${cell(found.status === 'rejected' ? found.diagnostics.join(' ') : found.treatment)} |`;
 	};
 	const rows = [];
 	const grouped = new Map();
@@ -307,7 +338,8 @@ export function renderBlock(matrix) {
 		'| --- | --- | --- |',
 		answer('to', 'R'),
 		answer('to', 'european resistor'),
-		`| ${code(show('environment', 'european'))} | rejected (${european.decision}) | ${cell(european.diagnostics.join(' '))} |`,
+		answer('to', 'rmeter', 't=A'),
+		rule('environment', 'european'),
 		answer('to', 'vR'),
 		answer('to', 'Resistor'),
 		'',
@@ -336,11 +368,12 @@ export function replaceBlock(readme, block) {
 /** Everything the generator reads from a checkout at `root`. */
 export async function loadRepository(root) {
 	const read = (path) => readFile(join(root, path), 'utf8');
-	const versions = (await readdir(join(root, 'support/core'))).sort();
+	const folders = async (path) => (await readdir(join(root, path), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+	const versions = await folders('support/core');
 	const contracts = await Promise.all(versions.map(async (version) => ({
-		version, json: await read(`support/core/${version}/schemd-contract.json`), checksum: (await read(`support/core/${version}/schemd-contract.json.sha256`)).split(/\s/)[0]
+		version, json: await read(`support/core/${version}/schemd-contract.json`), checksum: (await read(`support/core/${version}/schemd-contract.json.sha256`).catch(() => '')).split(/\s/)[0]
 	})));
-	const ids = (await readdir(join(root, 'tests/fixtures/conformance'))).sort();
+	const ids = await folders('tests/fixtures/conformance');
 	const fixtures = fixtureUses(await Promise.all(ids.map(async (id) => ({ id, tex: await read(`tests/fixtures/conformance/${id}/input.tex`) }))));
 	const manifest = JSON.parse(await read('package.json'));
 	return {
