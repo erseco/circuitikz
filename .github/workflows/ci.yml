@@ -217,6 +217,13 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then npm_tag=next; fi
           npm publish "${packages[0]}" --access public --tag "$npm_tag" --ignore-scripts
 
+      # Verify's tests held support/matrix.json to this commit's converter, version included (#49).
+      - name: Prepare the support matrix and its checksum
+        shell: bash
+        run: |
+          cp support/matrix.json "$RUNNER_TEMP/support-matrix.json"
+          cd "$RUNNER_TEMP" && sha256sum support-matrix.json > support-matrix.json.sha256
+
       - name: Publish the GitHub release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
@@ -224,4 +231,7 @@ jobs:
           body_path: ${{ runner.temp }}/release-notes.md
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
-          fail_on_unmatched_files: false
+          files: |
+            ${{ runner.temp }}/support-matrix.json
+            ${{ runner.temp }}/support-matrix.json.sha256
+          fail_on_unmatched_files: true
