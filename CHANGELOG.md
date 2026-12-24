@@ -20,6 +20,11 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
   `[american inductors]` and `[cute inductors]` keep the coil; of several styles the last wins.
   `[european]` stays refused and now suggests `[european resistors, european inductors]`. See
   [#52](https://github.com/schemd/circuitikz/issues/52).
+- Measure compatibility with a benchmark of whole circuits found outside this repository: the
+  CircuiTikZ manual, and circuits from eXeLearning's AI prompt as a family of their own.
+  `bun run benchmark` scores each one against the nets read on its CircuiTikZ render and writes
+  `benchmark/baseline.json`. Nothing in the npm package changes. See
+  [#48](https://github.com/schemd/circuitikz/issues/48).
 
 ### Changed
 

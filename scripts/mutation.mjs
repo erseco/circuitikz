@@ -3025,6 +3025,531 @@ const mutants = [
 		tests: ['tests/components.test.ts']
 	},
 	{
+		name: "benchmark: one case in five is held out",
+		file: 'scripts/benchmark.mjs',
+		from: "% 5 === 0 ? 'holdout'",
+		to: "% 4 === 0 ? 'holdout'",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the split ignores trailing blanks",
+		file: 'scripts/benchmark.mjs',
+		from: ".map((line) => line.trimEnd())",
+		to: "",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the split reads 32 bits of the hash",
+		file: 'scripts/benchmark.mjs',
+		from: ".digest('hex').slice(0, 8)",
+		to: ".digest('hex').slice(0, 7)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the interval is the 95% one",
+		file: 'scripts/benchmark.mjs',
+		from: "const z = 1.96,",
+		to: "const z = 2,",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: no interval with nothing to count",
+		file: 'scripts/benchmark.mjs',
+		from: "if (total === 0) return null;",
+		to: "if (total === 0) return [0, 0];",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a meter is polar",
+		file: 'scripts/benchmark.mjs',
+		from: "['source', 'diode', 'meter'].includes(d.kind)",
+		to: "['source', 'diode'].includes(d.kind)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a control takes invert off a part that has it",
+		file: 'scripts/benchmark.mjs',
+		from: "items.includes('invert') ? items.filter((item) => item !== 'invert') : [...items, 'invert']",
+		to: "[...items, 'invert']",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a case without nets is unreviewed",
+		file: 'scripts/benchmark.mjs',
+		from: "status: 'unreviewed' }, errors };",
+		to: "status: 'pass' }, errors };",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a wrong connection is a mismatch",
+		file: 'scripts/benchmark.mjs',
+		from: "if (difference !== undefined) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a control that keeps the nets has passed",
+		file: 'scripts/benchmark.mjs',
+		from: "=== undefined ? 'passed' : 'caught'",
+		to: "=== undefined ? 'caught' : 'caught'",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the eXe family is not in the headline",
+		file: 'scripts/benchmark.mjs',
+		from: "const HEADLINE = ['passive', 'source', 'analog', 'digital'];",
+		to: "const HEADLINE = ['passive', 'source', 'analog', 'digital', 'exe'];",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a case sits in its family's folder",
+		file: 'scripts/benchmark.mjs',
+		from: "if (family !== meta.family) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: every field is required",
+		file: 'scripts/benchmark.mjs',
+		from: "const missing = FIELDS.find(",
+		to: "const missing = [].find(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the split is the hash's",
+		file: 'scripts/benchmark.mjs',
+		from: "if (meta.split !== splitOf(input)) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a case that converts needs nets",
+		file: 'scripts/benchmark.mjs',
+		from: "if (row.status === 'unreviewed') problems.push(",
+		to: "if (false) problems.push(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a control that passes fails the run",
+		file: 'scripts/benchmark.mjs',
+		from: "if (row.control === 'passed') problems.push(",
+		to: "if (false) problems.push(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a near copy fails the run",
+		file: 'scripts/benchmark.mjs',
+		from: "if (seen.has(key)) problems.push",
+		to: "if (false) problems.push",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: an excluded case is in no denominator",
+		file: 'scripts/benchmark.mjs',
+		from: "const counted = rows.filter((row) => row.status !== 'excluded');",
+		to: "const counted = rows;",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a holdout failure is no blocker",
+		file: 'scripts/benchmark.mjs',
+		from: "if (row.split === 'dev') for (const message",
+		to: "for (const message",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: an unmapped case that converts still counts as a failure",
+		file: 'scripts/benchmark.mjs',
+		from: "const counted = rows.filter((row) => row.status !== 'excluded');",
+		to: "const counted = rows.filter((row) => row.status !== 'excluded' && row.status !== 'unreviewed');",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: blockers are sorted by count",
+		file: 'scripts/benchmark.mjs',
+		from: "b.count - a.count || compare(a.message, b.message)",
+		to: "compare(a.message, b.message)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a stale baseline fails the check",
+		file: 'scripts/benchmark.mjs',
+		from: "const fresh = json ===",
+		to: "const fresh = true || json ===",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "option lists: a comment is blanked, so what follows keeps its place",
+		file: 'scripts/support.mjs',
+		from: "before + slashes + ' '.repeat(comment.length)",
+		to: "before + slashes",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "option lists: \\% is a percent sign, not a comment",
+		file: 'scripts/support.mjs',
+		from: "/(^|[^\\\\])((?:\\\\\\\\)*)(%.*)$/gm",
+		to: "/(^|[^])((?:\\\\\\\\)*)(%.*)$/gm",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "option lists: a % after a line break is a comment",
+		file: 'scripts/support.mjs',
+		from: "((?:\\\\\\\\)*)(%.*)",
+		to: "()(%.*)",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "option lists: \\to is an arrow",
+		file: 'scripts/support.mjs',
+		from: "(?<!\\\\)\\bto(?=",
+		to: "\\bto(?=",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "option lists: to [ with a space is a list too",
+		file: 'scripts/support.mjs',
+		from: "\\bto(?=\\s*\\[)",
+		to: "\\bto(?=\\[)",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "option lists: a node's list may follow its at (...)",
+		file: 'scripts/support.mjs',
+		from: "/\\s*(?:at\\s*)?([[(])/y",
+		to: "/\\s*([[(])/y",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "option lists: a node's list may follow its name",
+		file: 'scripts/support.mjs',
+		from: "/\\s*(?:at\\s*)?([[(])/y",
+		to: "/\\s*(?:at\\s*)?(\\[)/y",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "option lists: a node's name is no list",
+		file: 'scripts/support.mjs',
+		from: "if (next[1] === '[') lists.push(",
+		to: "lists.push(",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "option lists: a list after a coordinate is the path's",
+		file: 'scripts/support.mjs',
+		from: "if (match[0] === 'to') break;",
+		to: "",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "option lists: an option list's text is skipped",
+		file: 'scripts/support.mjs',
+		from: "open.lastIndex = word.lastIndex = end + 1;",
+		to: "open.lastIndex = end + 1;",
+		tests: ['tests/support-matrix.test.mjs']
+	},
+	{
+		name: "benchmark: a part's name is not always its first key",
+		file: 'scripts/benchmark.mjs',
+		from: "items.map(keyOf).find((key) => Object.hasOwn(inventory[scope], key) || unmapped.includes(key))",
+		to: "items.map(keyOf)[0]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a part is any name of the inventory",
+		file: 'scripts/benchmark.mjs',
+		from: "Object.hasOwn(inventory[scope], key) || unmapped.includes(key)",
+		to: "unmapped.includes(key) || KNOWN.has(`${scope}[${key}]`)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a part may be a name only its case lists",
+		file: 'scripts/benchmark.mjs',
+		from: "Object.hasOwn(inventory[scope], key) || unmapped.includes(key)",
+		to: "Object.hasOwn(inventory[scope], key)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a key of Object.prototype is no part",
+		file: 'scripts/benchmark.mjs',
+		from: "Object.hasOwn(inventory[scope], key)",
+		to: "key in inventory[scope]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a wire written as to[short] is no part",
+		file: 'scripts/benchmark.mjs',
+		from: "new Set(['to[short]', ",
+		to: "new Set([",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: an open is no part",
+		file: 'scripts/benchmark.mjs',
+		from: "'to[open]', ",
+		to: "",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a dot is no part",
+		file: 'scripts/benchmark.mjs',
+		from: "['circ', 'ocirc',",
+		to: "['ocirc',",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: an open pole is no part",
+		file: 'scripts/benchmark.mjs',
+		from: "'ocirc', ",
+		to: "",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a joint is no part",
+		file: 'scripts/benchmark.mjs',
+		from: ", 'rectjoinfill']",
+		to: "]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: every polar part is a control",
+		file: 'scripts/benchmark.mjs',
+		from: "[...new Set([...polar, ...labelled]",
+		to: "[...new Set([...polar.slice(0, 1), ...labelled]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a value on the name moves to l=",
+		file: 'scripts/benchmark.mjs',
+		from: "[...new Set([...polar, ...labelled]",
+		to: "[...new Set([...polar]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a control as written comes before one with l=",
+		file: 'scripts/benchmark.mjs',
+		from: "[...new Set([...polar, ...labelled]",
+		to: "[...new Set([...labelled, ...polar]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: only a value on the name moves",
+		file: 'scripts/benchmark.mjs',
+		from: "POLAR.has(keyOf(item)) && item !== keyOf(item) ?",
+		to: "POLAR.has(keyOf(item)) ?",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a refused control gives way to the next",
+		file: 'scripts/benchmark.mjs',
+		from: "if (turned.ok) break;",
+		to: "break;",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the first control the converter accepts decides",
+		file: 'scripts/benchmark.mjs',
+		from: "if (turned.ok) break;",
+		to: "",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a refused control is not a caught one",
+		file: 'scripts/benchmark.mjs',
+		from: "pass.control = !turned.ok ? 'refused'",
+		to: "pass.control = !turned.ok ? 'caught'",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a blank field is a missing one",
+		file: 'scripts/benchmark.mjs',
+		from: "value.trim().length > 0",
+		to: "value.length > 0",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: connectivity left out is no null",
+		file: 'scripts/benchmark.mjs',
+		from: "if (connectivity !== null && !isNets(connectivity)) return",
+		to: "if (connectivity !== null && connectivity !== undefined && !isNets(connectivity)) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a case needs one net",
+		file: 'scripts/benchmark.mjs',
+		from: "nets.length > 0 && nets.every(",
+		to: "nets.every(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a net needs one terminal",
+		file: 'scripts/benchmark.mjs',
+		from: "Array.isArray(net) && net.length > 0",
+		to: "Array.isArray(net)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a net is a list",
+		file: 'scripts/benchmark.mjs',
+		from: "Array.isArray(net) && net.length > 0",
+		to: "net.length > 0",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a terminal names its part and its port",
+		file: 'scripts/benchmark.mjs',
+		from: "/^[^\\s.]+\\.[^\\s.]+$/.test(terminal)",
+		to: "/./.test(terminal)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: no terminal is on two nets",
+		file: 'scripts/benchmark.mjs',
+		from: " && new Set(nets.flat()).size === nets.flat().length",
+		to: "",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: an empty unmapped lists nothing",
+		file: 'scripts/benchmark.mjs',
+		from: "unmapped.length > 0 && unmapped.every(isText)",
+		to: "unmapped.every(isText)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: unmapped lists names",
+		file: 'scripts/benchmark.mjs',
+		from: "unmapped.length > 0 && unmapped.every(isText)",
+		to: "unmapped.length > 0",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: an exclusion gives its reason",
+		file: 'scripts/benchmark.mjs',
+		from: "if (excluded !== undefined && !isText(excluded)) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a case without nets says why",
+		file: 'scripts/benchmark.mjs',
+		from: "if (given.length === 0) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a case has nets, unmapped or excluded, never two",
+		file: 'scripts/benchmark.mjs',
+		from: "if (given.length > 1) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: unmapped lists only what the circuit draws",
+		file: 'scripts/benchmark.mjs',
+		from: "if (absent !== undefined) return",
+		to: "if (false) return",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: unmapped lists every part without a mapping",
+		file: 'scripts/benchmark.mjs',
+		from: "return unlisted === undefined ? []",
+		to: "return true ? []",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a refusal has an error",
+		file: 'scripts/benchmark.mjs',
+		from: "if (row.status === 'refused' && errors.length === 0) problems.push(",
+		to: "if (false) problems.push(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: a ground the converter maps is recognised",
+		file: 'scripts/benchmark.mjs',
+		from: ", ...Object.keys(GROUNDS).map((name) => `node[${name}]`)",
+		to: "",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: coverage leaves out a case that is not scored",
+		file: 'scripts/benchmark.mjs',
+		from: "coverageOf(scored.filter(",
+		to: "coverageOf(cases.filter(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: coverage leaves out an excluded case",
+		file: 'scripts/benchmark.mjs',
+		from: "if (row.status !== 'excluded') scored.push(",
+		to: "scored.push(",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: coverage keeps the eXe family apart",
+		file: 'scripts/benchmark.mjs',
+		from: "headline: coverage(HEADLINE)",
+		to: "headline: coverage(FAMILIES)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: coverage lists the most used name first",
+		file: 'scripts/benchmark.mjs',
+		from: "b.count - a.count || compare(a.name, b.name)",
+		to: "compare(a.name, b.name)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the holdout's unknown parts are counted, never named",
+		file: 'scripts/benchmark.mjs',
+		from: "const { unrecognised, ...counts } = of('holdout');",
+		to: "const counts = of('holdout');",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the holdout is counted, never listed",
+		file: 'scripts/benchmark.mjs',
+		from: "const dev = rows.filter((row) => row.split === 'dev'), ",
+		to: "const dev = rows, ",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the holdout's controls are counted, never named",
+		file: 'scripts/benchmark.mjs',
+		from: "controlled(holdout, 'refused').length",
+		to: "controlled(holdout, 'refused')",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: another ground is another circuit",
+		file: 'scripts/benchmark.mjs',
+		from: "partsOf(benchCase.input).sort(compare)",
+		to: "partsOf(benchCase.input).filter((part) => part.startsWith('to[')).sort(compare)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the order a circuit is drawn in makes no other circuit",
+		file: 'scripts/benchmark.mjs',
+		from: "partsOf(benchCase.input).sort(compare)",
+		to: "partsOf(benchCase.input)",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: the order its nets are written in makes no other circuit",
+		file: 'scripts/benchmark.mjs',
+		from: "canonical(benchCase.meta.connectivity)]",
+		to: "benchCase.meta.connectivity]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
+		name: "benchmark: other nets are another circuit",
+		file: 'scripts/benchmark.mjs',
+		from: "canonical(benchCase.meta.connectivity)]",
+		to: "0]",
+		tests: ['tests/benchmark.test.mjs']
+	},
+	{
 		name: "support matrix: the inventory is kept sorted",
 		file: 'scripts/support.mjs',
 		from: "if (i > 0 && !(names[i - 1] < name))",
@@ -3141,13 +3666,6 @@ const mutants = [
 		file: 'scripts/support.mjs',
 		from: "if (!repo.convert(wrap('', `\\\\draw (0,0) to[${name}=x, invert",
 		to: "if (false && !repo.convert(wrap('', `\\\\draw (0,0) to[${name}=x, invert",
-		tests: ['tests/support-matrix.test.mjs']
-	},
-	{
-		name: "support matrix: a % after a line break is a comment",
-		file: 'scripts/support.mjs',
-		from: "(^|[^\\\\])((?:\\\\\\\\)*)%.*$",
-		to: "(^|[^\\\\])%.*$",
 		tests: ['tests/support-matrix.test.mjs']
 	},
 	{
@@ -3361,13 +3879,6 @@ const mutants = [
 		tests: ['tests/support-matrix.test.mjs']
 	},
 	{
-		name: "support matrix: an option list's text is skipped",
-		file: 'scripts/support.mjs',
-		from: "pattern.lastIndex = end;",
-		to: "",
-		tests: ['tests/support-matrix.test.mjs']
-	},
-	{
 		name: "support matrix: a quoted value keeps its spaces",
 		file: 'scripts/support.mjs',
 		from: "list.match(/[^\\s=]+=(?:\"(?:[^\"\\\\]|\\\\.)*\"|\\S*)|\\S+/g)",
@@ -3400,7 +3911,7 @@ if (names.size !== mutants.length) throw new Error('Two mutants share a name; ea
 const sandbox = await mkdtemp(join(tmpdir(), 'schemd-circuitikz-mutation-'));
 try {
 	/* The support matrix's generator and what its tests read: the inventory, the contracts, the README and the workflow. */
-	for (const path of ['src', 'tests', 'scripts', 'support', '.github']) await cp(join(root, path), join(sandbox, path), { recursive: true });
+	for (const path of ['src', 'tests', 'scripts', 'support', 'benchmark', '.github']) await cp(join(root, path), join(sandbox, path), { recursive: true });
 	for (const path of ['package.json', 'tsconfig.json', 'vitest.config.ts', 'README.md']) await cp(join(root, path), join(sandbox, path));
 	await symlink(join(root, 'node_modules'), join(sandbox, 'node_modules'), 'dir');
 	const survivors = [];
