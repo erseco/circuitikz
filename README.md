@@ -185,7 +185,7 @@ Every name CircuiTikZ 1.8.7 (`be9cedb`) declares, as this release converts it, c
 | exact | 29 | 3 |
 | presentation | 28 | 0 |
 | rejected | 32 | 5 |
-| unassessed | 462 | 404 |
+| unassessed | 491 | 432 |
 
 | You write | Status | What the converter does |
 | --- | --- | --- |

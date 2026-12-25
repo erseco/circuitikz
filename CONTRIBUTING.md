@@ -98,6 +98,27 @@ README block, and commit both; the tests fail until you do. The version bump of 
 matrix too. A newer core contract is vendored by hand, unchanged from the core release, under
 `support/core/<version>/`.
 
+To list the names of another CircuiTikZ version, do not search its sources: it defines them in too many
+ways. Let TeX record them (#76), with that version's files beside the document:
+
+1. After `\usepackage{tikz}` and before `\usepackage{circuitikz}`, wrap `\pgfkeyssetvalue`,
+   `\pgfkeyssetevalue`, `\pgfkeysaddvalue` and `\pgfkeyslet`, which every key goes through, and
+   `\pgfdeclareshape`, so each also writes its first argument to a file:
+
+   ```tex
+   \newwrite\names \immediate\openout\names=names.txt
+   \let\set\pgfkeyssetvalue
+   \long\def\pgfkeyssetvalue#1#2{\immediate\write\names{#1}\set{#1}{#2}}
+   ```
+
+2. The candidates are the shapes and the keys right under `/tikz/`, without their `/.@cmd` and the like.
+   Most are options.
+3. Draw each candidate as `node[NAME](z){}` and as `to[NAME, name=z]`, and read `\pgf@sh@ns@z` after the
+   picture. It is a name of that scope when `z` has a shape other than `rectangle`. An error can upset the
+   candidates after it, so draw what follows one, and every name you add, in a document of its own.
+4. Every name already in the inventory has to come out too. The one exception in 1.8.7 is `box`, a shape
+   CircuiTikZ declares but `node[box]` does not draw.
+
 ## The benchmark
 
 A change that moves a result of `benchmark/` makes `tests/benchmark.test.mjs` fail. Run `bun run
