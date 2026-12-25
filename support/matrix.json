@@ -3,7 +3,7 @@
 	"converter": "0.3.0",
 	"upstream": {"package":"circuitikz","version":"1.8.7","revision":"be9cedb"},
 	"core": {"peer":"^1.9.0","contracts":["1.9.0"]},
-	"counts": {"exact":32,"presentation":28,"rejected":37,"unassessed":923},
+	"counts": {"exact":32,"presentation":28,"rejected":37,"unassessed":925},
 	"entries": [
 		{"scope":"to","name":"C","status":"exact","aliases":["capacitor"],"target":"capacitor","terminals":["in","out"],"invert":"swaps","label":{"key":"l","status":"exact"},"minCore":"1.9.0","fixtures":["coordinate-forms","divider-junctions","ground-branch","ground-continued-path","ground-middle","ground-shapes-open","ground-shortest-parts","half-unit-midpoints","resistor-and-inductor-styles","ring-four-directions","switch-invert","switch-rc-charge"]},
 		{"scope":"to","name":"D","status":"exact","aliases":["diode","empty diode"],"target":"diode","terminals":["anode","cathode"],"invert":"swaps","label":{"key":"l","status":"exact"},"minCore":"1.9.0","fixtures":["diode-four-directions","diode-invert"]},
@@ -948,6 +948,8 @@
 		{"scope":"node","name":"scuteinductorshape","status":"unassessed"},
 		{"scope":"node","name":"sdcacshape","status":"unassessed"},
 		{"scope":"node","name":"sdcdcshape","status":"unassessed"},
+		{"scope":"node","name":"seven segment bits","status":"unassessed"},
+		{"scope":"node","name":"seven segment val","status":"unassessed"},
 		{"scope":"node","name":"sfullgenericshape","status":"unassessed"},
 		{"scope":"node","name":"sgenericshape","status":"unassessed"},
 		{"scope":"node","name":"sground","status":"exact","aliases":[],"target":"ground [style=signal label-pos=right]","terminals":["in"],"minCore":"1.9.0","fixtures":["ground-shapes-open"]},

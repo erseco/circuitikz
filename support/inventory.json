@@ -946,6 +946,8 @@
 		"scuteinductorshape": {"status": "unassessed"},
 		"sdcacshape": {"status": "unassessed"},
 		"sdcdcshape": {"status": "unassessed"},
+		"seven segment bits": {"status": "unassessed"},
+		"seven segment val": {"status": "unassessed"},
 		"sfullgenericshape": {"status": "unassessed"},
 		"sgenericshape": {"status": "unassessed"},
 		"sground": {"status": "exact"},

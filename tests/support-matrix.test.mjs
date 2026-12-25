@@ -195,7 +195,7 @@ describe('the support matrix', () => {
 		it.each([
 			['a style over a gate\'s shape', 'node', ['and port', 'blank not port', 'blank port', 'buffer port', 'invschmitt port', 'nand port', 'nor port', 'not port', 'or port', 'schmitt port', 'xnor port', 'xor port', 'tgate', 'double tgate']],
 			['a style that also sets the shape\'s pins', 'node', ['latch', 'flipflop D', 'flipflop JK', 'flipflop SR', 'flipflop T', 'demux', 'one bit adder', 'ALU', 'GaN hemt']],
-			['a style that takes a value', 'node', ['rotary switch', 'rotary switch -', 'rotary switch ->', 'rotary switch <-', 'rotary switch <->']],
+			['a style that takes a value', 'node', ['rotary switch', 'rotary switch -', 'rotary switch ->', 'rotary switch <-', 'rotary switch <->', 'seven segment bits', 'seven segment val']],
 			['a node\'s shape put on a path', 'to', ['inline buffer', 'inline double tgate', 'inline invschmitt', 'inline not', 'inline proximeter', 'inline schmitt', 'inline tgate']],
 			['T before a transistor\'s name', 'to', ['TLnigbt', 'TLpigbt', 'Telmech', 'Themt', 'Tnfet', 'Tnigbt', 'Tnigfetd', 'Tnigfete', 'Tnigfetebulk', 'Tnjfet', 'Tnmos', 'Tnmosd', 'Tnpn', 'Tpfet', 'Tpigbt', 'Tpigfetd', 'Tpigfete', 'Tpigfetebulk', 'Tpjfet', 'Tpmos', 'Tpmosd', 'Tpnp']]
 		])('the inventory has the names CircuiTikZ defines as %s', (_, scope, names) => {

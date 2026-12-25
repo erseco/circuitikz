@@ -114,8 +114,12 @@ ways. Let TeX record them (#76), with that version's files beside the document:
 2. The candidates are the shapes and the keys right under `/tikz/`, without their `/.@cmd` and the like.
    Most are options.
 3. Draw each candidate as `node[NAME](z){}` and as `to[NAME, name=z]`, and read `\pgf@sh@ns@z` after the
-   picture. It is a name of that scope when `z` has a shape other than `rectangle`. An error can upset the
-   candidates after it, so draw what follows one, and every name you add, in a document of its own.
+   picture. It is a name of that scope when `z` has a shape other than `rectangle`. That macro is global,
+   so undefine it with `\global\let` after each reading, or an option passes for the part before it.
+   - A candidate that gives an error may only need a value. Look up its definition and draw it again with
+     one, as in `node[seven segment val=A dot off box on]`.
+   - An error can also upset the candidates after it, so draw what follows one, and every name you add, in
+     a document of its own.
 4. Every name already in the inventory has to come out too. The one exception in 1.8.7 is `box`, a shape
    CircuiTikZ declares but `node[box]` does not draw.
 

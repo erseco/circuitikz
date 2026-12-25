@@ -104,8 +104,8 @@ describe('the benchmark', () => {
 		});
 
 		it('names a part CircuiTikZ defines as a style or a path form, with no help from the case', () => {
-			expect(parts('\\draw (0,0) node[and port](A){} to[Tnmosd, n=T] (2,0) node[rotary switch <-=8 in 120 wiper 40]{} to[inline not] (4,0);'))
-				.toEqual(['node[and port]', 'to[Tnmosd]', 'node[rotary switch <-]', 'to[inline not]']);
+			expect(parts('\\draw (0,0) node[and port](A){} to[Tnmosd, n=T] (2,0) node[rotary switch <-=8 in 120 wiper 40]{} to[inline not] (4,0) node[seven segment val=A dot off box on]{};'))
+				.toEqual(['node[and port]', 'to[Tnmosd]', 'node[rotary switch <-]', 'to[inline not]', 'node[seven segment val]']);
 		});
 
 		it('takes a name the circuit defines itself from the case\'s own unmapped', () => {
