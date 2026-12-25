@@ -6,9 +6,21 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
 
 ## [Unreleased]
 
+### Fixed
+
+- List every name CircuiTikZ 1.8.7 has for `to[...]` and `node[...]` in the support matrix, 1021 in all.
+  It lacked 59 that CircuiTikZ defines as styles or path forms, such as `and port`, `flipflop JK`,
+  `inline not` and `Tnmos`, and had `box`, which is an option. The new names are not assessed yet, and
+  nothing in the npm package changes. See [#76](https://github.com/schemd/circuitikz/issues/76).
+
+## [0.4.0] - 2026-12-25
+
+This release adds European inductors, the versioned CircuiTikZ 1.8.7 support matrix, and the
+compatibility benchmark. It raises the `@schemd/core` peer range to `^1.9.0`.
+
 ### Added
 
-- Publish a support matrix: for each of the 1021 names CircuiTikZ 1.8.7 has for `to[...]` and
+- Publish a support matrix: for 963 of the names CircuiTikZ 1.8.7 has for `to[...]` and
   `node[...]`, and for each option key, whether this release converts it exactly, converts it while
   drawing something differently, refuses it by a decision, or has not assessed it yet. Each supported
   name gives its schemd part, its terminals at the start and end of the path, what `voltage dir` and the
