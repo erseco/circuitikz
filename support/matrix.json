@@ -3,7 +3,7 @@
 	"converter": "0.3.0",
 	"upstream": {"package":"circuitikz","version":"1.8.7","revision":"be9cedb"},
 	"core": {"peer":"^1.9.0","contracts":["1.9.0"]},
-	"counts": {"exact":32,"presentation":28,"rejected":37,"unassessed":925},
+	"counts": {"exact":32,"presentation":28,"rejected":37,"unassessed":924},
 	"entries": [
 		{"scope":"to","name":"C","status":"exact","aliases":["capacitor"],"target":"capacitor","terminals":["in","out"],"invert":"swaps","label":{"key":"l","status":"exact"},"minCore":"1.9.0","fixtures":["coordinate-forms","divider-junctions","ground-branch","ground-continued-path","ground-middle","ground-shapes-open","ground-shortest-parts","half-unit-midpoints","resistor-and-inductor-styles","ring-four-directions","switch-invert","switch-rc-charge"]},
 		{"scope":"to","name":"D","status":"exact","aliases":["diode","empty diode"],"target":"diode","terminals":["anode","cathode"],"invert":"swaps","label":{"key":"l","status":"exact"},"minCore":"1.9.0","fixtures":["diode-four-directions","diode-invert"]},
@@ -633,7 +633,6 @@
 		{"scope":"node","name":"blockbox","status":"unassessed"},
 		{"scope":"node","name":"bmultiwireshape","status":"unassessed"},
 		{"scope":"node","name":"bnc","status":"unassessed"},
-		{"scope":"node","name":"box","status":"unassessed"},
 		{"scope":"node","name":"buffer","status":"unassessed"},
 		{"scope":"node","name":"buffer port","status":"unassessed"},
 		{"scope":"node","name":"bulbshape","status":"unassessed"},

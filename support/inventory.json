@@ -631,7 +631,6 @@
 		"blockbox": {"status": "unassessed"},
 		"bmultiwireshape": {"status": "unassessed"},
 		"bnc": {"status": "unassessed"},
-		"box": {"status": "unassessed"},
 		"buffer": {"status": "unassessed"},
 		"buffer port": {"status": "unassessed"},
 		"bulbshape": {"status": "unassessed"},

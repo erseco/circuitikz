@@ -120,8 +120,8 @@ ways. Let TeX record them (#76), with that version's files beside the document:
      one, as in `node[seven segment val=A dot off box on]`.
    - An error can also upset the candidates after it, so draw what follows one, and every name you add, in
      a document of its own.
-4. Every name already in the inventory has to come out too. The one exception in 1.8.7 is `box`, a shape
-   CircuiTikZ declares but `node[box]` does not draw.
+4. Every name already in the inventory has to come out too. A shape whose name is also an option's does not:
+   `node[box]` only draws a frame round a block, so `box` is no name.
 
 ## The benchmark
 

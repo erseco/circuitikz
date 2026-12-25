@@ -202,7 +202,7 @@ describe('the support matrix', () => {
 			expect(names.filter((name) => !Object.hasOwn(real.inventory[scope], name))).toEqual([]);
 		});
 
-		it.each(['no leads', 'dot on notQ', 'add async SR', 'bodydiode', 'solderdot'])('the inventory has no %s, which only changes a part', (name) => {
+		it.each(['box', 'no leads', 'dot on notQ', 'add async SR', 'bodydiode', 'solderdot'])('the inventory has no %s, which only changes a part', (name) => {
 			expect([Object.hasOwn(real.inventory.to, name), Object.hasOwn(real.inventory.node, name)]).toEqual([false, false]);
 		});
 

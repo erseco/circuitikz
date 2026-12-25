@@ -108,6 +108,10 @@ describe('the benchmark', () => {
 				.toEqual(['node[and port]', 'to[Tnmosd]', 'node[rotary switch <-]', 'to[inline not]', 'node[seven segment val]']);
 		});
 
+		it('takes box for the frame it draws round a block', () => {
+			expect(parts('\\draw (0,0) node[box, mixer](M){} to[R] (2,0);')).toEqual(['node[mixer]', 'to[R]']);
+		});
+
 		it('takes a name the circuit defines itself from the case\'s own unmapped', () => {
 			const body = '\\tikzset{my gate/.style={and port}} \\draw (0,0) node[my gate](A){} to[R] (2,0);';
 			expect(parts(body)).toEqual(['to[R]']);

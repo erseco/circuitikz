@@ -8,7 +8,7 @@ Written for someone deciding whether to upgrade. Sections: `Fixed`, `Added`, `Re
 
 ### Added
 
-- Publish a support matrix: for each of the 1022 names CircuiTikZ 1.8.7 has for `to[...]` and
+- Publish a support matrix: for each of the 1021 names CircuiTikZ 1.8.7 has for `to[...]` and
   `node[...]`, and for each option key, whether this release converts it exactly, converts it while
   drawing something differently, refuses it by a decision, or has not assessed it yet. Each supported
   name gives its schemd part, its terminals at the start and end of the path, what `voltage dir` and the
