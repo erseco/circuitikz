@@ -20,6 +20,15 @@ describe('a run that proves nothing', { timeout: 30_000 }, () => {
 	});
 
 	it('stops when vitest writes no report', async () => {
-		await expect(runSuites(new URL('./no-report/', fixtures), ['unreached.test.mjs'])).rejects.toThrow(/proves nothing: vitest wrote no report/);
+		await expect(runSuites(new URL('./no-report/', fixtures), ['unreached.test.mjs'])).rejects.toThrow(/proves nothing: vitest wrote no report \(1\)/);
+	});
+
+	it('says that vitest could not start', async () => {
+		await expect(runSuites(new URL('./no-such-folder/', fixtures), ['unreached.test.mjs'])).rejects.toThrow(/proves nothing: vitest wrote no report \(ENOENT\)/);
+	});
+
+	// Windows has no signals: the process ends with code 1.
+	it('names the signal that ended vitest', async () => {
+		await expect(runSuites(fixtures, ['stopped.test.mjs'])).rejects.toThrow(`proves nothing: vitest wrote no report (${process.platform === 'win32' ? 1 : 'SIGKILL'}).`);
 	});
 });
