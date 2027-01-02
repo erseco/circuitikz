@@ -136,12 +136,14 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 | `node[ground]{}` | `ground [style=earth label-pos=right]` (`#slate`) | `in` (0.84 units below the point) |
 | `node[sground]{}`, `node[cground]{}` | `ground [style=signal …]`, `ground [style=chassis …]` (`#slate`) | as `node[ground]{}` |
 | `node[not port]{}` | `not` (`#blue`) | `in1` → `out1` (anchors `in` or `in 1`, and `out`) |
+| `node[and port]{}`, `node[or port]{}`, `node[nand port]{}`, `node[nor port]{}`, `node[xor port]{}`, `node[xnor port]{}` | `and`, `or`, `nand`, `nor`, `xor`, `xnor` (`#blue`) | `in1`, `in2` → `out1` (anchors `in 1`, `in 2` and `out`) |
 | `node[ocirc]{}`, and the `o` of `o-`, `-o`, `o-o`, `o-*` and `*-o` | `testpoint` (`#slate`), one for each point | `node`, at the point |
 | `node[circ]{}`, and the `*` of `*-`, `-*`, `*-*`, `*-o` and `o-*` | a junction of every wire through its point | — |
 
 - **Nodes:** `node[SHAPE] (name) {}` goes right after a point of a `\draw` path, and `\node[SHAPE] (name) at (x,y) {};`
-  anywhere a statement can. A `not port` has its centre at the point, or the pin that `anchor=` names, and
-  `rotate=` turns it by quarters. The text of its braces is its label. Grounds take no name.
+  anywhere a statement can. A gate has its pins where CircuiTikZ draws them, or the pin that `anchor=` names at the
+  point, and `rotate=` turns it by quarters. The text of its braces is its label. `american and port` and the other
+  `american` names are the same gates. Grounds take no name.
 - **Dots and open circles:** a dot joins the wires that cross or end at its point. Without one, wires that cross
   stay apart, and a wire that ends inside another is an error. An open circle is an external terminal. It needs
   more room than the other marks, because core 1.9.0 starts the wires of its test point from the left of the circle:
@@ -170,7 +172,7 @@ whitespace and `%` comments are allowed). Supported statements are `\draw[option
 - **Excluded:** potentiometers (`pR`), whose wiper core has no port for, and the `wiper` anchor of `vR`
   and `vC`, the deprecated `polar capacitor` (`pC`; write `cC` or `eC` with the positive plate at the
   start), impedances such as `generic` and `cpe`, the pressed push buttons `nopbc` and `ncpbo`, controlled sources, `dcvsource`, `dcisource` and noise sources, `afuse`, meters other than `ammeter`, `voltmeter` and `rmeter` with `t=A` or `t=V`, ground shapes other than `ground`, `sground` and `cground`, transistors,
-  op-amps, gates other than `not port`, mirrored nodes, nodes that are only text, `f=` flow arrows, `fixbatteries`, `[european]`, and
+  op-amps, gates with more than two inputs (`number inputs=`) or of another standard (`european and port`, `ieeestd and port`), flip-flops, mirrored nodes, nodes that are only text, `f=` flow arrows, `fixbatteries`, `[european]`, and
   preamble options (`RPvoltages`/`EFvoltages`, `[european]`/`[american]` on the package).
 
 ### Support matrix
@@ -203,10 +205,10 @@ Every name CircuiTikZ 1.8.7 (`be9cedb`) has, as this release converts it, checke
 
 | Status | `to[...]` names | `node[...]` names |
 | --- | --- | --- |
-| exact | 37 | 4 |
+| exact | 37 | 17 |
 | presentation | 35 | 2 |
 | rejected | 45 | 5 |
-| unassessed | 463 | 430 |
+| unassessed | 463 | 417 |
 
 | You write | Status | What the converter does |
 | --- | --- | --- |
@@ -260,10 +262,16 @@ Every name CircuiTikZ 1.8.7 (`be9cedb`) has, as this release converts it, checke
 | `to[variable european resistor]` | exact | `resistor [type=variable standard=iec]` | `in` → `out` |  | kept |  |
 | `to[voltmeter]` | presentation | `meter [type=voltmeter]` | `in` → `out` |  | kept | CircuiTikZ draws a diagonal arrow through the meter; core draws none. |
 | `to[zD]` | presentation | `diode [type=zener]` | `anode` → `cathode` |  | kept | CircuiTikZ bends the bar at one end, square; core bends both ends at a slant. |
+| `node[american and port]`, `node[and port]` | exact | `and` | `in 1`: `in1`; `in 2`: `in2`; `out`: `out1` |  | — |  |
+| `node[american nand port]`, `node[nand port]` | exact | `nand` | `in 1`: `in1`; `in 2`: `in2`; `out`: `out1` |  | — |  |
+| `node[american nor port]`, `node[nor port]` | exact | `nor` | `in 1`: `in1`; `in 2`: `in2`; `out`: `out1` |  | — |  |
+| `node[american not port]`, `node[not port]` | exact | `not` | `in`, `in 1`: `in1`; `out`: `out1` |  | — |  |
+| `node[american or port]`, `node[or port]` | exact | `or` | `in 1`: `in1`; `in 2`: `in2`; `out`: `out1` |  | — |  |
+| `node[american xnor port]`, `node[xnor port]` | exact | `xnor` | `in 1`: `in1`; `in 2`: `in2`; `out`: `out1` |  | — |  |
+| `node[american xor port]`, `node[xor port]` | exact | `xor` | `in 1`: `in1`; `in 2`: `in2`; `out`: `out1` |  | — |  |
 | `node[cground]` | exact | `ground [style=chassis label-pos=right]` | `in` |  | — |  |
 | `node[circ]` | presentation | `junction` | `node` |  | — | A dot joins every wire through its point; where fewer than three ends meet it joins nothing, and is ignored with a warning. |
 | `node[ground]` | exact | `ground [style=earth label-pos=right]` | `in` |  | — |  |
-| `node[not port]` | exact | `not` | `in`, `in 1`: `in1`; `out`: `out1` |  | — |  |
 | `node[ocirc]` | presentation | `testpoint` | `node` |  | — | CircuiTikZ draws a small open circle; core draws its test point, a larger circle with a dot in it. |
 | `node[sground]` | exact | `ground [style=signal label-pos=right]` | `in` |  | — |  |
 
@@ -329,6 +337,7 @@ Every name CircuiTikZ 1.8.7 (`be9cedb`) has, as this release converts it, checke
 | `node[not port, anchor=in]` | exact | The pin that goes at the node's point; without it, the centre does (R-4.3.2). |
 | `node[not port, rotate=90]` | exact | Turns the node counter-clockwise by quarters of a turn (R-4.3.2). |
 | `node[not port, xscale=-1]` | rejected | #56 |
+| `node[and port, number inputs=3]` | rejected | #58 |
 | `node[not port, scale=2]` | rejected | R-4.3.2 |
 | `\draw[thick]` | presentation | Ignored with a warning: schemd draws its own style (R-5.4). |
 | `\draw[thin]` | presentation | Ignored with a warning: schemd draws its own style (R-5.4). |
@@ -365,7 +374,7 @@ Every name CircuiTikZ 1.8.7 (`be9cedb`) has, as this release converts it, checke
   `coordinate (name)`, and `cycle` (after wire operations only). Numbers accept at most two decimal
   places (parsed as exact integers).
 - **Named parts:** `to[R, name=A]` (or `n=A`) names the two ends of its path `(Astart)` and `(Aend)`, and
-  `node[not port] (A) {}` its pins `(A.in)` and `(A.out)`. Other anchors, such as `(A.north)`, are not terminals
+  `node[not port] (A) {}` its pins `(A.in)` and `(A.out)`, and any other gate `(A.in 1)`, `(A.in 2)` and `(A.out)`. Other anchors, such as `(A.north)`, are not terminals
   and are refused. A name is defined once, before it is used, and never becomes a schemd ID.
 - **Path operations:** `--`, `|-`, `-|`, `to[...]`, and `node[SHAPE]{}` immediately after a point.
 - **Component geometry:** components must be horizontal or vertical and at least `0.84` TikZ units

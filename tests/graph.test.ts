@@ -37,7 +37,7 @@ describe('the conformance corpus, read back from the graph', () => {
 	const cases = [...inputs.keys()].sort();
 
 	it('finds every case', () => {
-		expect(cases).toEqual(['american-sources', 'american-sources-ef', 'batteries-in-series', 'battery-two-cells', 'battery-voltage-dir-ef', 'battery-voltage-dir-noold-invert', 'battery-voltage-dir-old', 'battery-voltage-dir-rp', 'battery2-voltage-dir-ef', 'coordinate-forms', 'crossing-without-dot', 'cycle-return', 'diode-four-directions', 'diode-invert', 'divider-junctions', 'dots-join-crossings', 'exe-battery-lamp', 'exe-rmeter', 'ground-branch', 'ground-continued-path', 'ground-end-horizontal', 'ground-end-vertical', 'ground-middle', 'ground-separate-nets', 'ground-shapes-open', 'ground-shortest-parts', 'half-unit-midpoints', 'inductor-styles-american-last', 'inductor-styles-cute-last', 'inductor-styles-cute-then-european', 'inductor-styles-european-last', 'invert-other-names', 'lamp-fuse-meters', 'lamp-fuse-meters-invert', 'led-resistor', 'node-names', 'node-statement-grounds', 'not-port-four-directions', 'not-port-pins', 'open-poles', 'passive-long-names', 'polarized-capacitor-four-directions', 'polarized-capacitor-invert', 'rc-mixed', 'references', 'resistor-and-inductor-styles', 'resistor-styles-american-last', 'resistor-styles-european-last', 'ring-four-directions', 'series-battery', 'sources-invert', 'sources-mixed', 'sources-voltage-dir-ef', 'sources-voltage-dir-noold', 'sources-voltage-dir-old', 'sources-voltage-dir-rp', 'switch-closed-push-buttons', 'switch-closed-push-buttons-invert', 'switch-closing-four-directions', 'switch-four-directions', 'switch-invert', 'switch-long-names', 'switch-rc-charge', 'variable-passives', 'variable-resistor-styles-european-last', 'zener-regulator']);
+		expect(cases).toEqual(['american-sources', 'american-sources-ef', 'batteries-in-series', 'battery-two-cells', 'battery-voltage-dir-ef', 'battery-voltage-dir-noold-invert', 'battery-voltage-dir-old', 'battery-voltage-dir-rp', 'battery2-voltage-dir-ef', 'coordinate-forms', 'crossing-without-dot', 'cycle-return', 'diode-four-directions', 'diode-invert', 'divider-junctions', 'dots-join-crossings', 'exe-battery-lamp', 'exe-rmeter', 'gates-american-names', 'gates-four-directions', 'gates-half-adder', 'gates-nand-latch', 'ground-branch', 'ground-continued-path', 'ground-end-horizontal', 'ground-end-vertical', 'ground-middle', 'ground-separate-nets', 'ground-shapes-open', 'ground-shortest-parts', 'half-unit-midpoints', 'inductor-styles-american-last', 'inductor-styles-cute-last', 'inductor-styles-cute-then-european', 'inductor-styles-european-last', 'invert-other-names', 'lamp-fuse-meters', 'lamp-fuse-meters-invert', 'led-resistor', 'node-names', 'node-statement-grounds', 'not-port-four-directions', 'not-port-pins', 'open-poles', 'passive-long-names', 'polarized-capacitor-four-directions', 'polarized-capacitor-invert', 'rc-mixed', 'references', 'resistor-and-inductor-styles', 'resistor-styles-american-last', 'resistor-styles-european-last', 'ring-four-directions', 'series-battery', 'sources-invert', 'sources-mixed', 'sources-voltage-dir-ef', 'sources-voltage-dir-noold', 'sources-voltage-dir-old', 'sources-voltage-dir-rp', 'switch-closed-push-buttons', 'switch-closed-push-buttons-invert', 'switch-closing-four-directions', 'switch-four-directions', 'switch-invert', 'switch-long-names', 'switch-rc-charge', 'variable-passives', 'variable-resistor-styles-european-last', 'zener-regulator']);
 	});
 
 	describe.each(cases)('%s', (name) => {
@@ -53,7 +53,7 @@ describe('the conformance corpus, read back from the graph', () => {
 		});
 
 		it('numbers the parts and junctions the document declares, in order', () => {
-			const kinds = { source: 'source', resistor: 'resistor', capacitor: 'capacitor', inductor: 'inductor', diode: 'diode', switch: 'switch', ground: 'ground', load: 'load', protection: 'protection', meter: 'meter', testpoint: 'testpoint', not: 'not' } as Record<string, string>;
+			const kinds = { source: 'source', resistor: 'resistor', capacitor: 'capacitor', inductor: 'inductor', diode: 'diode', switch: 'switch', ground: 'ground', load: 'load', protection: 'protection', meter: 'meter', testpoint: 'testpoint', not: 'not', and: 'and', or: 'or', nand: 'nand', nor: 'nor', xor: 'xor', xnor: 'xnor' } as Record<string, string>;
 			// A part with no label is declared with none (R-4.5.4).
 			expect(circuit!.parts.map((p) => [kinds[p.spec.kind], p.id, p.spec.label]))
 				.toEqual(declared.filter((m) => m[1] !== 'junction').map((m) => [m[1], m[2], m[3]]));
@@ -524,11 +524,11 @@ describe('connections (R-5.2)', () => {
 
 describe('grounds (R-4.3.2, R-5.1.4, R-5.2.2)', () => {
 	const nets = (circuit: Circuit) => circuit.expected.map((net) => net.join(' '));
-	const ports = (circuit: Circuit) => circuit.parts.map(({ id, spec, from, to, first, last }) => `${id} ${spec.kind} ${from}-${to} ${first}/${last}`);
+	const ports = (circuit: Circuit) => circuit.parts.map(({ id, spec, from, to, first, last }) => `${id} ${spec.kind} ${from.x}-${to.x} ${first}/${last}`);
 
 	it('is a part with one terminal, in, on the net of its point', () => {
 		const c = accepted('\\draw (0,0) to[R] (2,0) node[ground]{};');
-		expect(ports(c)).toEqual(['R1 resistor 0-1 in/out', 'G1 ground 1-1 in/in']);
+		expect(ports(c)).toEqual(['R1 resistor 0-200 in/out', 'G1 ground 200-200 in/in']);
 		expect(c.parts[1]!.span).toMatchObject({ line: 2, column: 25, endColumn: 29 });
 		expect(nets(c)).toEqual(['G1.in R1.out', 'R1.in']);
 		expect(c.junctions).toEqual([]);

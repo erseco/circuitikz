@@ -56,7 +56,7 @@ export function segmentsOf(resolved: readonly ResolvedSegment[], source: string,
 	let referenceCount = 0;
 	const segments: Segment[] = [];
 	for (const segment of resolved) {
-		const { text, shape, from, to, fromSpan, toSpan, span } = segment, part = shape === undefined ? undefined : NODES[shape]!.part;
+		const { text, shape, from, to, fromSpan, toSpan, span, leads } = segment, part = shape === undefined ? undefined : NODES[shape]!.part;
 		const spec = segment.operation === 'to' ? partOf(segment.keys, source, styles, span, diagnostics)
 			: part && text!.length > 0 ? { ...part, label: labelOf(text!, source, diagnostics) } : part;
 		if (spec?.marks) for (const mark of spec.marks) {
@@ -66,7 +66,7 @@ export function segmentsOf(resolved: readonly ResolvedSegment[], source: string,
 			const corner = segment.operation === '|-' ? { x: from.x, y: to.y } : { x: to.x, y: from.y };
 			segments.push({ from, to: corner, fromSpan, toSpan: span, span, spec });
 			segments.push({ from: corner, to, fromSpan: span, toSpan, span, spec });
-		} else if (spec?.kind !== 'open' || spec.marks) segments.push({ from, to, fromSpan, toSpan, span, spec });
+		} else if (spec?.kind !== 'open' || spec.marks) segments.push({ from, to, fromSpan, toSpan, span, spec, ...(leads && { leads }) });
 		// Each pole key sets both ends, so the last one wins; an invert turns the part and not its poles.
 		let pole: Key | undefined;
 		for (let i = segment.keys.length - 1; i >= 0; i--) if (isPole(segment.keys[i]!)) { pole = segment.keys[i]; break; }

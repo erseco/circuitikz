@@ -14,7 +14,8 @@ const DIR_STRIDE = SCHEMATIC_LIMITS.maximumBound * 2 + 1;
 
 function linesOf(segments: readonly Segment[], origin: Point, diagnostics: Diagnostics): Lines | undefined {
 	const directions: Lines['directions'] = new Map();
-	for (const [index, segment] of segments.entries()) {
+	// A node with pins is in the way along the line it draws from each of them.
+	for (const [index, { span, leads, ...whole }] of segments.entries()) for (const segment of leads ?? [whole]) {
 		let dx = segment.to.x - segment.from.x, dy = segment.to.y - segment.from.y;
 		if (dx === 0 && dy === 0) continue;
 		if (dy === 0) dx = 1;
@@ -28,7 +29,7 @@ function linesOf(segments: readonly Segment[], origin: Point, diagnostics: Diagn
 		const dirKey = dx * DIR_STRIDE + dy;
 		let line = directions.get(dirKey);
 		if (line === undefined) {
-			if (directions.size === LIMITS.directions) { limit(diagnostics, 'wire directions', LIMITS.directions, 'draw the wires horizontally or vertically', segment.span); return undefined; }
+			if (directions.size === LIMITS.directions) { limit(diagnostics, 'wire directions', LIMITS.directions, 'draw the wires horizontally or vertically', span); return undefined; }
 			line = { dx, dy, offsets: new Map() }; directions.set(dirKey, line);
 		}
 		const offset = dx * (segment.from.y - origin.y) - dy * (segment.from.x - origin.x);
@@ -36,7 +37,7 @@ function linesOf(segments: readonly Segment[], origin: Point, diagnostics: Diagn
 		const end = dx === 0 ? segment.to.y : segment.to.x;
 		let group = line.offsets.get(offset);
 		if (group === undefined) { group = []; line.offsets.set(offset, group); }
-		group.push({ low: start < end ? start : end, high: start < end ? end : start, index, span: segment.span });
+		group.push({ low: start < end ? start : end, high: start < end ? end : start, index, span });
 	}
 	for (const { offsets } of directions.values()) for (const group of offsets.values()) group.sort((a, b) => a.low - b.low || a.span.start - b.span.start);
 	return { origin, directions };
@@ -115,10 +116,12 @@ export function buildCircuit(drawn: readonly Segment[], span: Span, diagnostics:
 
 	const origin = placed[0]?.from ?? { x: 0, y: 0 };
 	let { x: minX, y: minY } = origin, { x: maxX, y: maxY } = origin;
-	for (const { from, to, spec, span: at } of placed) {
+	for (const { from, to, spec, span: at, leads } of placed) {
 		const dx = to.x - from.x, dy = to.y - from.y;
-		minX = Math.min(minX, from.x, to.x); maxX = Math.max(maxX, from.x, to.x);
-		minY = Math.min(minY, from.y, to.y); maxY = Math.max(maxY, from.y, to.y);
+		for (const { x, y } of leads?.map((lead) => lead.from) ?? [from, to]) {
+			minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+			minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+		}
 		if (spec !== undefined && !['wire', 'ground', 'testpoint'].includes(spec.kind) && (dx !== 0 && dy !== 0 || Math.abs(dx) + Math.abs(dy) < 84)) {
 			componentGeometry(diagnostics, `(${from.x},${from.y})`, `(${to.x},${to.y})`,
 				dx !== 0 && dy !== 0 ? 'is diagonal' : dx === 0 && dy === 0 ? 'has zero length' : 'is too short', at);
@@ -159,25 +162,26 @@ export function buildCircuit(drawn: readonly Segment[], span: Span, diagnostics:
 		} else if (!pin && pins.delete(id)) vertices[id]!.span = source;
 		return id;
 	};
-	const parts: Part[] = [], partAt = new Map<number, Part>(), terminals = new Map<number, Part>(), counts = new Map<string, number>(), links: Link[] = [];
+	const parts: Part[] = [], partAt = new Map<number, readonly (readonly [Part, string, number])[]>(), terminals = new Map<number, Part>(), counts = new Map<string, number>(), links: Link[] = [];
 	for (let index = 0; index < segments.length; index += 1) {
-		const segment = segments[index]!, spec = segment.spec;
-		const pin = segment.spec !== undefined && segment.fromSpan === segment.span;
-		const from = vertex(segment.from, segment.fromSpan, pin), to = vertex(segment.to, segment.toSpan, pin);
+		const segment = segments[index]!, { spec, leads } = segment;
+		const ends = leads?.map((lead) => vertex(lead.from, segment.span, true)) ?? [vertex(segment.from, segment.fromSpan, false), vertex(segment.to, segment.toSpan, false)];
+		const from = ends[0]!, to = ends[1]!;
 		// Two poles at one point are one terminal, or core would refuse the second as drawn over the first (#53).
 		if (terminals.has(from) && spec?.kind === 'testpoint') continue;
 		// A ground and a test point have one end, at their point.
-		vertices[from]!.degree += 1; if (spec?.kind !== 'ground' && spec?.kind !== 'testpoint') vertices[to]!.degree += 1;
+		if (spec?.kind === 'ground' || spec?.kind === 'testpoint') ends.pop();
+		for (const end of ends) vertices[end]!.degree += 1;
 		if (spec === undefined || spec.kind === 'wire') {
 			if (join(from, to)) links.push({ from, to, order: index * 2, wire: true, span: segment.span });
 			else if (measureWire) (chords ??= []).push([from, to]);
 			continue;
 		}
 		const count = (counts.get(spec.prefix) ?? 0) + 1; counts.set(spec.prefix, count);
-		const part: Part = { id: `${spec.prefix}${count}`, spec, from, to, first: spec.inverted ? spec.last : spec.first,
+		const part: Part = { id: `${spec.prefix}${count}`, spec, from: segment.from, to: segment.to, first: spec.inverted ? spec.last : spec.first,
 			last: spec.inverted ? spec.first : spec.last, span: segment.span };
 		parts.push(part);
-		if (spec.kind === 'testpoint') terminals.set(from, part); else partAt.set(index, part);
+		if (spec.kind === 'testpoint') terminals.set(from, part); else partAt.set(index, ends.map((end, i) => [part, leads?.[i]!.port ?? (i === 0 ? part.first : part.last), end]));
 	}
 	// The parser counts the parts it reads, and a pole is known to be a part only here.
 	const over = parts[LIMITS.components];
@@ -222,13 +226,10 @@ export function buildCircuit(drawn: readonly Segment[], span: Span, diagnostics:
 		links.push({ from: start ? at : id, to: start ? id : at, wire: false, order, span: part.span });
 		return terminal;
 	};
-	for (const [index, part] of partAt) {
-		const ground = part.spec.kind === 'ground';
-		const start = addTerminal(part, index, part.from, part.first, true, ground);
-		if (!ground) {
-			const end = addTerminal(part, index, part.to, part.last, false, false);
-			if (part.spec.marks) targets!.set(segments[index]!, [start, end]);
-		}
+	for (const [index, ends] of partAt) {
+		// The last terminal of a part is its end.
+		const [start, end] = ends.map(([part, port, at], i) => addTerminal(part, index, at, port, i < ends.length - 1, part.spec.kind === 'ground'));
+		if (segments[index]!.spec!.marks) targets!.set(segments[index]!, [start!, end!]);
 	}
 	const adjacency: number[][] = Array.from({ length: extra }, () => []);
 	for (let i = 0; i < links.length; i += 1) { const e = links[i]!; adjacency[e.from]!.push(i); adjacency[e.to]!.push(i); }
@@ -321,12 +322,12 @@ export function buildCircuit(drawn: readonly Segment[], span: Span, diagnostics:
 			const pin = anchors.get(link.from === id ? link.to : link.from)!;
 			if (pin.ground) return [pin.terminal, { x: p.x, y: p.y - GROUND + 42 }];
 			// R-5.3.2 puts the part at the midpoint rounded down after
-			// the y flip. Its terminal is inset from the path endpoint.
-			const part = partAt.get(link.order >> 1)!;
-			const q = vertices[pin.start ? part.to : part.from]!;
-			const dx = q.x - p.x, dy = q.y - p.y, half = part.spec.kind === 'not' ? 48 : 42;
-			return [pin.terminal, { x: p.x + Math.floor(dx / 2) - Math.sign(dx) * half,
-				y: p.y + Math.ceil(dy / 2) - Math.sign(dy) * half }];
+			// the y flip. Its terminal is inset from the path endpoint. A node's pins say where core draws them.
+			const { from, to, leads } = segments[link.order >> 1]!, lead = leads?.find(({ from }) => from.x === p.x && from.y === p.y);
+			if (lead) return [pin.terminal, lead.drawn];
+			const dx = from.x - p.x + (to.x - p.x), dy = from.y - p.y + (to.y - p.y);
+			return [pin.terminal, { x: p.x + Math.floor(dx / 2) - Math.sign(dx) * 42,
+				y: p.y + Math.ceil(dy / 2) - Math.sign(dy) * 42 }];
 		};
 		measurements = [];
 		for (const [path, target] of targets) {
